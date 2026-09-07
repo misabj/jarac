@@ -7,9 +7,10 @@ import { fmtNum } from '@/lib/format';
 interface Props {
   stat: PlayerSeasonStats;
   awards?: AwardWithSeason[];
+  statsVisible?: boolean;
 }
 
-export function PlayerCard({ stat, awards }: Props) {
+export function PlayerCard({ stat, awards, statsVisible = true }: Props) {
   return (
     <a
       href={`/players/${stat.slug}`}
@@ -25,17 +26,24 @@ export function PlayerCard({ stat, awards }: Props) {
           {stat.nickname && <div className="text-xs text-muted truncate">„{stat.nickname}"</div>}
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-2 mt-1">
-        <Mini label="UTK" value={stat.matches_played} />
-        <Mini label="G" value={stat.goals} accent="text-primary" />
-        <Mini label="A" value={stat.assists} accent="text-secondary" />
-        <Mini label="BOD" value={stat.points} accent="text-warning" />
-      </div>
-      <div className="text-[11px] text-muted flex justify-between border-t border-border/50 pt-2">
-        <span>G+A: <span className="text-text font-medium">{stat.goals_plus_assists}</span></span>
-        <span>OC: <span className="text-warning font-medium">{stat.skill_total || '-'}</span></span>
-        <span>G/U: <span className="text-text font-medium">{fmtNum(stat.goals_per_match, 2)}</span></span>
-      </div>
+      {statsVisible ? (
+        <>
+          <div className="grid grid-cols-4 gap-2 mt-1">
+            <Mini label="UTK" value={stat.matches_played} />
+            <Mini label="G" value={stat.goals} accent="text-primary" />
+            <Mini label="A" value={stat.assists} accent="text-secondary" />
+            <Mini label="BOD" value={stat.points} accent="text-warning" />
+          </div>
+          <div className="text-[11px] text-muted flex justify-between border-t border-border/50 pt-2">
+            <span>OC: <span className="text-warning font-medium">{stat.skill_total || '-'}</span></span>
+            <span>G/U: <span className="text-text font-medium">{fmtNum(stat.goals_per_match, 2)}</span></span>
+          </div>
+        </>
+      ) : (
+        <div className="rounded-xl border border-warning/20 bg-warning/[0.05] px-3 py-2 text-center text-[11px] font-medium text-warning">
+          🔒 Statistika na polusezoni
+        </div>
+      )}
     </a>
   );
 }

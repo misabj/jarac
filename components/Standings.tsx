@@ -73,21 +73,6 @@ const tabs: Tab[] = [
     ],
   },
   {
-    key: 'ga',
-    label: 'G+A',
-    sortKey: 'goals_plus_assists',
-    filter: (s) => s.goals_plus_assists > 0,
-    columns: [
-      { key: 'rank', label: '#' },
-      { key: 'display_name', label: 'Igrač' },
-      { key: 'matches_played', label: 'UTK', align: 'right' },
-      { key: 'goals', label: 'G', align: 'right', accent: 'text-primary' },
-      { key: 'assists', label: 'A', align: 'right', accent: 'text-secondary' },
-      { key: 'goals_plus_assists', label: 'G+A', align: 'right', accent: 'font-bold' },
-      { key: 'goals_plus_assists_per_match', label: 'G+A/UTK', align: 'right', format: (v) => fmtNum(Number(v), 2) },
-    ],
-  },
-  {
     key: 'mvp',
     label: 'MVP trka',
     sortKey: 'mvp_score',
@@ -95,13 +80,19 @@ const tabs: Tab[] = [
     columns: [
       { key: 'rank', label: '#' },
       { key: 'display_name', label: 'Igrač' },
-      { key: 'counted_matches', label: 'UTK', align: 'right' },
+      { key: 'counted_weeks', label: 'NED', align: 'right' },
       { key: 'wins', label: 'Pob', align: 'right', accent: 'font-bold text-primary' },
       { key: 'draws', label: 'N', align: 'right', accent: 'text-warning' },
       { key: 'losses', label: 'I', align: 'right', accent: 'text-danger' },
       { key: 'goals', label: 'G', align: 'right', accent: 'text-primary' },
       { key: 'assists', label: 'A', align: 'right', accent: 'text-secondary' },
-      { key: 'points', label: 'Bod', align: 'right', accent: 'text-warning' },
+      {
+        key: 'attack_mvp_count',
+        label: 'MVP N/O',
+        align: 'right',
+        format: (_v, row) => `${row.attack_mvp_count}/${row.defense_mvp_count}`,
+        accent: 'text-text',
+      },
       { key: 'mvp_score', label: 'MVP', align: 'right', format: (v) => fmtNum(Number(v), 1), accent: 'font-bold text-warning' },
     ],
   },
@@ -160,13 +151,13 @@ const tabs: Tab[] = [
 export function Standings({
   stats,
   awardsByPlayer,
-  seasonMatchCount = 0,
+  seasonWeekCount = 0,
   seasonName,
 }: {
   stats: PlayerSeasonStats[];
   awardsByPlayer?: Record<number, AwardWithSeason[]>;
-  /** Ukupan broj odigranih (is_counted) utakmica u sezoni — koristi se za MVP prag (50%). */
-  seasonMatchCount?: number;
+  /** Ukupan broj nedelja sa odigranim utakmicama — koristi se za MVP prag (50%). */
+  seasonWeekCount?: number;
   seasonName?: string;
 }) {
   const [active, setActive] = useState<string>('general');
@@ -178,17 +169,17 @@ export function Standings({
     if (tabs.some((tab) => tab.key === hash)) setActive(hash);
   }, []);
 
-  // MVP kandidat mora da je odigrao bar 50% utakmica u sezoni.
-  const mvpMinMatches = Math.ceil(seasonMatchCount * 0.5);
+  // MVP kandidat mora da je nastupio u bar 50% nedelja sezone.
+  const mvpMinWeeks = Math.ceil(seasonWeekCount * 0.5);
 
   const rows = useMemo(() => {
     let r = stats;
     if (current.filter) r = r.filter(current.filter);
-    if (current.key === 'mvp' && mvpMinMatches > 0) {
-      r = r.filter((s) => s.counted_matches >= mvpMinMatches);
+    if (current.key === 'mvp' && mvpMinWeeks > 0) {
+      r = r.filter((s) => s.counted_weeks >= mvpMinWeeks);
     }
     return r;
-  }, [stats, current, mvpMinMatches]);
+  }, [stats, current, mvpMinWeeks]);
 
   // Ako tab ima pinByAward, identifikuj igrača koji je nosilac te nagrade;
   // taj igrač će biti prikazan na #1 u tabu (override sortinga po brojevima).
@@ -233,21 +224,21 @@ export function Standings({
               <h3 className="font-display text-sm sm:text-base font-bold">Kako se bira MVP sezone</h3>
             </div>
             <p className="mt-2 text-xs sm:text-sm text-muted leading-relaxed">
-              MVP je igrač koji <span className="text-text font-semibold">najviše doprinosi pobedama</span> i
-              ujedno ima <span className="text-text font-semibold">najviše golova i asistencija</span> — kao u
-              velikim ligama, ceni se i timski uspeh i individualni učinak.
-              {mvpMinMatches > 0 && (
+              MVP je igrač koji iz nedelje u nedelju najviše doprinosi timu. Svaka nedelja nosi istu težinu;
+              kada igrač nastupi u dva termina iste nedelje, računa se prosek ta dva učinka.
+              {mvpMinWeeks > 0 && (
                 <>
                   {' '}Uslov: bar{' '}
-                  <span className="text-text font-semibold">{mvpMinMatches}</span> od{' '}
-                  <span className="text-text font-semibold">{seasonMatchCount}</span> odigranih utakmica (≥ 50%).
+                  <span className="text-text font-semibold">{mvpMinWeeks}</span> od{' '}
+                  <span className="text-text font-semibold">{seasonWeekCount}</span> nedelja sa utakmicama (≥ 50%).
                 </>
               )}
             </p>
 
             <div className="mt-3 rounded-xl border border-border/50 bg-background/40 px-3 py-2.5 font-mono text-[11px] sm:text-xs leading-relaxed overflow-x-auto">
-              <span className="text-warning font-semibold">MVP</span>
+              <span className="text-warning font-semibold">Nedeljni učinak</span>
               {' = '}
+              {'('}
               <span className="text-primary">5 × Pobede</span>
               {' + '}
               <span className="text-warning">2 × Nerešeno</span>
@@ -256,11 +247,18 @@ export function Standings({
               {' + '}
               <span className="text-secondary">1 × Asistencije</span>
               {' + '}
-              <span className="text-text">3 × MVP meča</span>
-              {' + '}
-              <span className="text-text">0.5 × Prisutnost</span>
+              <span className="text-text">3 × raniji MVP meča</span>
               {' − '}
               <span className="text-danger">2 × Porazi</span>
+              {') ÷ broj termina te nedelje'}
+              {' + '}
+              <span className="text-warning">3 × MVP napada</span>
+              {' + '}
+              <span className="text-secondary">3 × MVP odbrane</span>
+              <br />
+              <span className="text-warning font-semibold">MVP</span>
+              {' = zbir nedeljnih učinaka + '}
+              <span className="text-text">0.5 × prisutnost po nedeljama</span>
             </div>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] sm:text-xs">
@@ -269,20 +267,22 @@ export function Standings({
                 <ul className="text-muted space-y-0.5">
                   <li>• Pobede (najjači faktor) i nerešeni rezultati</li>
                   <li>• Golovi (vrede više) i asistencije</li>
-                  <li>• Prisutnost i MVP pojedinačnog meča</li>
+                  <li>• MVP napada i MVP odbrane vrede jednako — po 3 boda</li>
+                  <li>• Nastupi u većem broju različitih nedelja</li>
                 </ul>
               </div>
               <div>
                 <div className="font-semibold text-danger mb-1">Spušta score</div>
                 <ul className="text-muted space-y-0.5">
                   <li>• Porazi</li>
+                  <li>• Dupli termin ne duplira nedeljni učinak</li>
                 </ul>
               </div>
             </div>
 
             <p className="mt-3 text-[11px] sm:text-xs text-muted">
               Poredak prati ukupan <span className="text-warning font-semibold">MVP</span> zbir; kod izjednačenja
-              prednost imaju više pobeda, pa više golova + asistencija.
+              prednost imaju bolji prosek golova, zatim asistencija, pa bodova po utakmici.
             </p>
           </div>
         )}

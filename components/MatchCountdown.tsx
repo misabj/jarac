@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Props = {
-  /** ISO string. Ako nije zadat, koristi sledeću sredu u 17:00. */
+  /** ISO string. Ako nije zadat, koristi prvi uobičajeni termin sledeće srede u 17:00. */
   targetDate?: string;
   /** Više termina, npr. isti dan u 17h i 18h. Svaki termin traje 1h. */
   targetDates?: string[];
@@ -42,10 +42,10 @@ function parseLocalDate(value: string): Date {
   return new Date(value.replace(' ', 'T'));
 }
 
-/** Vraća sledeću sredu u 18:00 lokalnog vremena. */
-function getNextWednesday1800(from = new Date()): Date {
+/** Vraća prvi uobičajeni termin sledeće srede u 17:00 lokalnog vremena. */
+function getNextWednesday1700(from = new Date()): Date {
   const d = new Date(from);
-  d.setHours(18, 0, 0, 0);
+  d.setHours(17, 0, 0, 0);
   const day = d.getDay(); // 0=Ned, 3=Sreda
   let diff = (3 - day + 7) % 7;
   if (diff === 0 && from.getTime() > d.getTime()) diff = 7;
@@ -60,7 +60,7 @@ function getCountdownTarget(nowMs: number, targetDate?: string, targetDates?: st
     .filter((date) => date.getTime() + MATCH_DURATION_MS > nowMs)
     .sort((a, b) => a.getTime() - b.getTime());
 
-  return futureOrLive[0] ?? getNextWednesday1800(new Date(nowMs));
+  return futureOrLive[0] ?? getNextWednesday1700(new Date(nowMs));
 }
 
 type Diff = { days: number; hours: number; minutes: number; seconds: number; isLive: boolean };

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { isAdmin } from '@/lib/auth';
-import { loginAction, logoutAction } from './actions';
+import { loginAction, logoutAction, updateSeasonStatsVisibilityAction } from './actions';
 import { getMatchesWithSeason, getPlayers, getActiveSeason } from '@/lib/queries';
 import { fmtDate } from '@/lib/format';
 import type { Match } from '@/lib/types';
@@ -46,6 +46,29 @@ export default async function AdminHomePage({
         </form>
       </header>
 
+      {season ? (
+        <form action={updateSeasonStatsVisibilityAction} className="card mb-6 flex flex-col gap-4 border-warning/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <input type="hidden" name="season_id" value={season.id} />
+          <input
+            type="hidden"
+            name="public_stats_enabled"
+            value={season.public_stats_enabled === 1 ? '0' : '1'}
+          />
+          <div>
+            <div className="stat-label">Javna statistika · {season.name}</div>
+            <div className={`mt-1 font-display text-xl font-bold ${season.public_stats_enabled === 1 ? 'text-primary' : 'text-warning'}`}>
+              {season.public_stats_enabled === 1 ? 'Objavljena' : 'Zaključana do polusezone'}
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Kontroliše rang-liste, zbirne golove, asistencije i MVP poredak na javnim stranicama.
+            </p>
+          </div>
+          <button className={season.public_stats_enabled === 1 ? 'btn-ghost shrink-0' : 'btn-primary shrink-0'}>
+            {season.public_stats_enabled === 1 ? 'Sakrij statistiku' : 'Objavi statistiku'}
+          </button>
+        </form>
+      ) : null}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <Link href="/admin/players" className="card card-hover p-5">
           <div className="text-3xl font-black text-primary">{players.length}</div>
@@ -85,7 +108,7 @@ export default async function AdminHomePage({
 
       <section className="space-y-6">
         <AdminMatchSection
-          title="Letnja razvojna liga"
+          title={season?.name ?? 'Aktivna sezona'}
           subtitle="Trenutno aktivno takmičenje"
           matches={activeSeasonMatches}
           accent="primary"

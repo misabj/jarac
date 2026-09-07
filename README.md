@@ -1,6 +1,6 @@
 # Jarac Liga
 
-Moderna sportska web aplikacija za vođenje statistike fudbalskog termina **„Jarac"** — sreda 18:00 u KSC Jarac.
+Moderna sportska web aplikacija za vođenje statistike fudbalskog termina **„Jarac"** — sredom u 17:00 i 18:00 u KSC Jarac.
 
 Aplikacija nije liga sa stalnim klubovima. Timovi se za svaku utakmicu dele na **Beli** i **Šareni**, ali statistika (golovi, asistencije, bodovi, MVP) se vodi **po igraču kroz čitavu sezonu**.
 
@@ -257,7 +257,7 @@ npm run db:seed
 - Više sezona istovremeno + arhive
 - Grafici (recharts) za napredak po utakmicama
 - PDF / Excel export tabele
-- Push obaveštenja za podsetnik srede 18h
+- Push obaveštenja za podsjetnik za termine srijedom u 17h i 18h
 
 ---
 

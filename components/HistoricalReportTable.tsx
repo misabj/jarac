@@ -26,7 +26,10 @@ type SortKey =
   | 'points_average_diff'
   | 'previous_season_goals_average'
   | 'goals_average_diff'
-  | 'untracked_matches';
+  | 'untracked_matches'
+  | 'unknown_goals_matches'
+  | 'known_goals_matches'
+  | 'known_goals_average';
 
 type Col = {
   key: SortKey;
@@ -45,19 +48,22 @@ const COLS: Col[] = [
   { key: 'goals_per_match',               label: 'Golovi / utakmica',                           short: 'G/U',    decimals: 2, hideOnMobile: true },
   { key: 'assists',                       label: 'Asistencije',                                 short: 'A',      accent: 'text-secondary' },
   { key: 'assists_per_match',             label: 'Asistencije / utakmica',                      short: 'A/U',    decimals: 2, hideOnMobile: true },
-  { key: 'goals_plus_assists',            label: 'G + A',                                       short: 'G+A',    bold: true },
-  { key: 'goals_plus_assists_per_match',  label: '(G+A) / utakmica',                            short: 'G+A/U',  decimals: 2, hideOnMobile: true },
+  { key: 'goals_plus_assists',            label: 'Golovi + asistencije',                        short: 'G+A',    bold: true },
+  { key: 'goals_plus_assists_per_match',  label: '(Golovi + asistencije) / utakmica',            short: 'G+A/U',  decimals: 2, hideOnMobile: true },
   { key: 'wins',                          label: 'Pobede',                                      short: 'P',      accent: 'text-primary' },
   { key: 'draws',                         label: 'Nerešeno',                                    short: 'N',      accent: 'text-warning' },
   { key: 'losses',                        label: 'Porazi',                                      short: 'I',      accent: 'text-danger' },
   { key: 'points',                        label: 'Bodovi',                                      short: 'BOD',    accent: 'text-warning', bold: true },
   { key: 'points_per_match',              label: 'Bodovi / utakmica',                           short: 'BOD/U',  decimals: 2, hideOnMobile: true },
   { key: 'own_goals',                     label: 'Autogolovi',                                  short: 'AG',     accent: 'text-danger', hideOnMobile: true },
-  { key: 'previous_season_average',       label: 'Prosek prošle sezone',                        short: '⌀ ant.', decimals: 2, hideOnMobile: true },
-  { key: 'points_average_diff',           label: 'Razlika bodova vs prošla',                    short: 'Δ BOD',  decimals: 2, diff: true, hideOnMobile: true },
+  { key: 'previous_season_average',       label: 'Prethodni uporedivi prosek',                   short: '⌀ ant.', decimals: 2, hideOnMobile: true },
+  { key: 'points_average_diff',           label: 'Razlika u odnosu na prethodni prosek',         short: 'Δ BOD',  decimals: 2, diff: true, hideOnMobile: true },
   { key: 'previous_season_goals_average', label: 'Prosek golova prošle sezone',                 short: '⌀ G ant.', decimals: 2, hideOnMobile: true },
   { key: 'goals_average_diff',            label: 'Razlika u proseku golova',                    short: 'Δ G',    decimals: 2, diff: true, hideOnMobile: true },
   { key: 'untracked_matches',             label: 'Utakmice bez upisane statistike',             short: 'Bez st.', hideOnMobile: true },
+  { key: 'unknown_goals_matches',         label: 'Utakmice sa nepoznatim brojem golova',         short: 'G ?',    hideOnMobile: true },
+  { key: 'known_goals_matches',           label: 'Utakmice sa poznatim brojem golova',           short: 'G ✓',    hideOnMobile: true },
+  { key: 'known_goals_average',           label: 'Prosek na utakmicama sa poznatim golovima',    short: 'G/U ✓',  decimals: 2, hideOnMobile: true },
 ];
 
 const DEFAULT_VISIBLE: SortKey[] = COLS.filter((c) => !c.hideOnMobile).map((c) => c.key);
@@ -105,7 +111,10 @@ export function HistoricalReportTable({ rows, awardsByPlayer }: Props) {
     });
   }, [rows, sortKey, desc, query]);
 
-  const visibleCols = showAll ? COLS : COLS.filter((c) => DEFAULT_VISIBLE.includes(c.key));
+  const availableCols = COLS.filter((c) => rows.some((row) => row[c.key] != null));
+  const visibleCols = showAll
+    ? availableCols
+    : availableCols.filter((c) => DEFAULT_VISIBLE.includes(c.key));
 
   const handleSort = (key: SortKey) => {
     if (key === sortKey) {

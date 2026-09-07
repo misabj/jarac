@@ -19,8 +19,12 @@ export default async function PlayersPage() {
     getPlayers(),
     getAllAwardsWithSeason(),
   ]);
+  const statsVisible = activeSeason?.public_stats_enabled === 1;
   const [matches, currentStats] = activeSeason
-    ? await Promise.all([getMatches(activeSeason.id), getLeaderboard(activeSeason.id)])
+    ? await Promise.all([
+        getMatches(activeSeason.id),
+        statsVisible ? getLeaderboard(activeSeason.id) : Promise.resolve([]),
+      ])
     : [[], []];
   const hasCurrent = matches.length > 0;
 
@@ -28,9 +32,9 @@ export default async function PlayersPage() {
   let displaySeasonName = activeSeason?.name ?? '—';
   let displaySeasonId = activeSeason?.id;
 
-  if (hasCurrent && activeSeason) {
+  if (statsVisible && hasCurrent && activeSeason) {
     stats = currentStats;
-  } else {
+  } else if (statsVisible) {
     // fallback: konvertuj istorijske u PlayerSeasonStats shape
     const hs = await getSeasonWithMostHistory();
     if (hs) {
@@ -46,6 +50,9 @@ export default async function PlayersPage() {
         skill_total: Number(h.skill_total || 0),
         matches_played: Number(h.matches_played),
         counted_matches: Number(h.matches_played),
+        counted_weeks: Number(h.matches_played),
+        attack_mvp_count: 0,
+        defense_mvp_count: 0,
         goals: Number(h.goals),
         assists: Number(h.assists),
         own_goals: Number(h.own_goals),
@@ -81,6 +88,9 @@ export default async function PlayersPage() {
         skill_total: Number(p.skill_total || 0),
         matches_played: 0,
         counted_matches: 0,
+        counted_weeks: 0,
+        attack_mvp_count: 0,
+        defense_mvp_count: 0,
         goals: 0,
         assists: 0,
         own_goals: 0,
@@ -112,10 +122,17 @@ export default async function PlayersPage() {
         </div>
         <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">Igrači</h1>
         <p className="text-muted mt-2 text-sm sm:text-base">
-          Svi igrači Jarac lige sa statistikom u {hasCurrent ? 'aktivnoj' : 'prošloj'} sezoni.
+          {statsVisible
+            ? `Svi igrači Jarac lige sa statistikom u ${hasCurrent ? 'aktivnoj' : 'prošloj'} sezoni.`
+            : 'Spisak igrača je javan, dok će sezonska statistika biti objavljena na polusezoni.'}
         </p>
       </header>
-      <PlayersList stats={stats} activeIds={activeIds} awardsByPlayer={awardsSerializable} />
+      <PlayersList
+        stats={stats}
+        activeIds={activeIds}
+        awardsByPlayer={awardsSerializable}
+        statsVisible={statsVisible}
+      />
     </div>
   );
 }

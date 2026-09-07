@@ -29,7 +29,9 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
 
   const whites = players.filter((p) => p.team === 'white');
   const coloreds = players.filter((p) => p.team === 'colored');
-  const mvp = players.find((p) => p.is_mvp);
+  const legacyMvp = players.find((p) => p.is_mvp);
+  const attackMvp = players.find((p) => p.is_attacking_mvp);
+  const defenseMvp = players.find((p) => p.is_defensive_mvp);
 
   const finished = isMatchFinished(match.played_at);
 
@@ -134,22 +136,14 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
-      {/* MVP */}
-      {mvp && finished && (
-        <div className="mt-6 card p-5 border-warning/40 bg-warning/[0.04] animate-pop-in shadow-glow-warning">
-          <div className="flex items-center gap-4">
-            <div className="text-3xl animate-float">🏆</div>
-            <PlayerAvatar name={mvp.display_name} photoUrl={mvp.photo_url} size={56} />
-            <div>
-              <div className="text-xs uppercase tracking-[0.18em] text-warning font-bold">MVP utakmice</div>
-              <a href={`/players/${mvp.slug}`} className="font-display text-2xl font-bold hover:text-primary transition">
-                {mvp.display_name}
-              </a>
-              {mvp.comment && <div className="text-sm text-muted mt-1">{mvp.comment}</div>}
-            </div>
-          </div>
+      {/* Nedeljna MVP priznanja */}
+      {finished && (legacyMvp || attackMvp || defenseMvp) ? (
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {legacyMvp ? <MvpCard player={legacyMvp} type="legacy" /> : null}
+          {attackMvp ? <MvpCard player={attackMvp} type="attack" /> : null}
+          {defenseMvp ? <MvpCard player={defenseMvp} type="defense" /> : null}
         </div>
-      )}
+      ) : null}
 
       {lineupPlayers.length > 0 && (
         <UpcomingMatchPitch
@@ -202,6 +196,34 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
   );
 }
 
+function MvpCard({ player, type }: { player: MatchPlayerWithPlayer; type: 'legacy' | 'attack' | 'defense' }) {
+  const isAttack = type === 'attack';
+  const isDefense = type === 'defense';
+  return (
+    <div
+      className={`card p-5 animate-pop-in ${
+        isDefense
+          ? 'border-secondary/40 bg-secondary/[0.04]'
+          : 'border-warning/40 bg-warning/[0.04] shadow-glow-warning'
+      }`}
+    >
+      <div className="flex items-center gap-4">
+        <div className="text-3xl animate-float" aria-hidden>{isDefense ? '🛡️' : isAttack ? '⚡' : '🏆'}</div>
+        <PlayerAvatar name={player.display_name} photoUrl={player.photo_url} size={56} />
+        <div>
+          <div className={`text-xs uppercase tracking-[0.18em] font-bold ${isDefense ? 'text-secondary' : 'text-warning'}`}>
+            {type === 'legacy' ? 'MVP utakmice' : isAttack ? 'MVP napada nedelje' : 'MVP odbrane nedelje'}
+          </div>
+          <a href={`/players/${player.slug}`} className="font-display text-2xl font-bold hover:text-primary transition">
+            {player.display_name}
+          </a>
+          {player.comment ? <div className="text-sm text-muted mt-1">{player.comment}</div> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TeamTable({
   team,
   players,
@@ -236,7 +258,9 @@ function TeamTable({
                   <a href={`/players/${p.slug}`} className="flex items-center gap-2 hover:text-primary">
                     <PlayerAvatar name={p.display_name} photoUrl={p.photo_url} size={28} />
                     <span className="font-medium">{p.display_name}</span>
-                    {p.is_mvp ? <span className="text-warning text-xs">★</span> : null}
+                    {p.is_mvp ? <span className="text-warning text-xs" title="MVP utakmice">★</span> : null}
+                    {p.is_attacking_mvp ? <span className="text-warning text-xs" title="MVP napada">⚡</span> : null}
+                    {p.is_defensive_mvp ? <span className="text-secondary text-xs" title="MVP odbrane">🛡️</span> : null}
                   </a>
                 </td>
                 <td className="text-right tabular-nums text-primary font-semibold">{p.goals || ''}</td>

@@ -365,10 +365,26 @@ function PlayerRow({ player, matchId }: { player: MatchPlayerWithPlayer; matchId
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
-          <label className="flex h-11 items-center gap-2 rounded-xl border border-border/60 bg-background/35 px-3 text-sm font-semibold cursor-pointer">
-            <input type="checkbox" name="is_mvp" defaultChecked={player.is_mvp === 1} className="h-4 w-4 accent-warning" />
-            <span className="text-warning">MVP</span>
-          </label>
+          <div className="flex flex-wrap gap-2">
+            <label className="flex h-11 items-center gap-2 rounded-xl border border-warning/30 bg-warning/5 px-3 text-sm font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_attacking_mvp"
+                defaultChecked={player.is_attacking_mvp === 1}
+                className="h-4 w-4 accent-warning"
+              />
+              <span className="text-warning">MVP napada (nedelja)</span>
+            </label>
+            <label className="flex h-11 items-center gap-2 rounded-xl border border-secondary/30 bg-secondary/5 px-3 text-sm font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_defensive_mvp"
+                defaultChecked={player.is_defensive_mvp === 1}
+                className="h-4 w-4 accent-secondary"
+              />
+              <span className="text-secondary">MVP odbrane (nedelja)</span>
+            </label>
+          </div>
           <input
             name="comment"
             placeholder="komentar (opciono)"

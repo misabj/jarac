@@ -13,6 +13,7 @@ import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { TeamBadge } from '@/components/TeamBadge';
 import { AwardChips, AwardBadges } from '@/components/AwardBadges';
 import { PlayerFormChart } from '@/components/PlayerFormChart';
+import { StatsLockedNotice } from '@/components/StatsLockedNotice';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { hasAnyPlayerSkill, PLAYER_SKILL_FIELDS, PLAYER_SKILL_LABELS } from '@/lib/playerSkills';
 
@@ -24,20 +25,21 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
   if (!player) notFound();
 
   const season = await getActiveSeason();
+  const statsVisible = season?.public_stats_enabled === 1;
   const historical = await getHistoricalForPlayer(player.id);
   const allAwards = await getAllAwardsWithSeason();
   const playerAwards = allAwards.filter((a) => a.player_id === player.id);
 
   const [stats, history, awards] = season
     ? await Promise.all([
-        getPlayerStats(player.id, season.id),
-        getPlayerMatchHistory(player.id, season.id),
+        statsVisible ? getPlayerStats(player.id, season.id) : Promise.resolve(null),
+        statsVisible ? getPlayerMatchHistory(player.id, season.id) : Promise.resolve([]),
         getPlayerAwards(player.id, season.id),
       ])
     : [null, [], []];
 
   const hasCurrentData = history.length > 0;
-  const primaryHist = !hasCurrentData ? historical[0] ?? null : null;
+  const primaryHist = statsVisible && !hasCurrentData ? historical[0] ?? null : null;
   const hasSkillRatings = hasAnyPlayerSkill(player);
 
   // form data za grafikon — bod po utakmici
@@ -65,7 +67,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
       }
     : null;
 
-  const headerSeasonName = hasCurrentData
+  const headerSeasonName = !statsVisible
+    ? season?.name ?? '—'
+    : hasCurrentData
     ? season?.name
     : primaryHist
     ? `${primaryHist.season_name} • izveštaj`
@@ -138,6 +142,12 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
         </section>
       )}
 
+      {!statsVisible && season ? (
+        <div className="mt-8 sm:mt-10">
+          <StatsLockedNotice seasonName={season.name} compact />
+        </div>
+      ) : null}
+
       {/* DETAILED STATS */}
       {hasCurrentData && stats && (
         <section className="mt-8 sm:mt-10 animate-fade-up">
@@ -147,11 +157,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
             <Detail label="Nerešeno" value={stats.draws} accent="text-warning" />
             <Detail label="Porazi" value={stats.losses} accent="text-danger" />
             <Detail label="Autogolovi" value={stats.own_goals} accent="text-danger" />
-            <Detail label="G+A" value={stats.goals_plus_assists} />
             <Detail label="MVP score" value={fmtNum(stats.mvp_score, 1)} accent="text-warning" />
+            <Detail label="MVP napada" value={stats.attack_mvp_count} accent="text-warning" />
+            <Detail label="MVP odbrane" value={stats.defense_mvp_count} accent="text-secondary" />
             <Detail label="Golovi / utk" value={fmtNum(stats.goals_per_match, 2)} accent="text-primary" />
             <Detail label="Asist. / utk" value={fmtNum(stats.assists_per_match, 2)} accent="text-secondary" />
-            <Detail label="G+A / utk" value={fmtNum(stats.goals_plus_assists_per_match, 2)} />
             <Detail label="Bodovi / utk" value={fmtNum(stats.points_per_match, 2)} accent="text-warning" />
             <Detail label="Računato utk" value={stats.counted_matches} />
             <Detail label="Ukupno utk" value={stats.matches_played} />
@@ -180,14 +190,12 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
                   <Detail label="Utakmice" value={Number(h.matches_played)} />
                   <Detail label="Golovi" value={Number(h.goals)} accent="text-primary" />
                   <Detail label="Asistencije" value={Number(h.assists)} accent="text-secondary" />
-                  <Detail label="G+A" value={Number(h.goals_plus_assists)} />
                   <Detail label="Pobede" value={Number(h.wins)} accent="text-primary" />
                   <Detail label="Nerešeno" value={Number(h.draws)} accent="text-warning" />
                   <Detail label="Porazi" value={Number(h.losses)} accent="text-danger" />
                   <Detail label="Autogolovi" value={Number(h.own_goals)} accent="text-danger" />
                   <Detail label="Golovi / utk" value={fmtNum(Number(h.goals_per_match), 2)} accent="text-primary" />
                   <Detail label="Asist. / utk" value={fmtNum(Number(h.assists_per_match), 2)} accent="text-secondary" />
-                  <Detail label="G+A / utk" value={fmtNum(Number(h.goals_plus_assists_per_match), 2)} />
                   <Detail label="Bodovi / utk" value={fmtNum(Number(h.points_per_match), 2)} accent="text-warning" />
                 </div>
               </div>
@@ -274,7 +282,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
         </section>
       )}
 
-      {!hasCurrentData && historical.length === 0 && (
+      {statsVisible && !hasCurrentData && historical.length === 0 && (
         <div className="card mt-8 p-6 text-center text-muted text-sm">
           Nema istorijskih ni trenutnih podataka za ovog igrača.
         </div>

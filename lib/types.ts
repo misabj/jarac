@@ -7,6 +7,7 @@ export interface Season {
   starts_at: string | null;
   ends_at: string | null;
   is_active: 0 | 1;
+  public_stats_enabled: 0 | 1;
 }
 
 export interface Player {
@@ -60,6 +61,8 @@ export interface MatchPlayer {
   own_goals: number;
   rating: number | null;
   is_mvp: 0 | 1;
+  is_attacking_mvp: 0 | 1;
+  is_defensive_mvp: 0 | 1;
   comment: string | null;
   lineup_position: string | null;
 }
@@ -97,6 +100,9 @@ export interface PlayerSeasonStats {
   skill_total: number;
   matches_played: number;
   counted_matches: number;
+  counted_weeks: number;
+  attack_mvp_count: number;
+  defense_mvp_count: number;
   goals: number;
   assists: number;
   own_goals: number;
@@ -129,10 +135,10 @@ export interface HistoricalPlayerStats {
   matches_played: number;
   goals: number;
   goals_per_match: number;
-  assists: number;
-  assists_per_match: number;
-  goals_plus_assists: number;
-  goals_plus_assists_per_match: number;
+  assists: number | null;
+  assists_per_match: number | null;
+  goals_plus_assists: number | null;
+  goals_plus_assists_per_match: number | null;
   wins: number;
   draws: number;
   losses: number;
@@ -143,5 +149,8 @@ export interface HistoricalPlayerStats {
   points_average_diff: number | null;
   previous_season_goals_average: number | null;
   goals_average_diff: number | null;
-  untracked_matches: number;
+  untracked_matches: number | null;
+  unknown_goals_matches: number | null;
+  known_goals_matches: number | null;
+  known_goals_average: number | null;
 }

@@ -35,13 +35,18 @@ export async function getSeasonsWithMatches(): Promise<Season[]> {
   return query<Season>(
     `SELECT DISTINCT s.*
      FROM seasons s
-     JOIN matches m ON m.season_id = s.id
+     LEFT JOIN matches m ON m.season_id = s.id
+     WHERE m.id IS NOT NULL OR s.is_active = 1
      ORDER BY s.starts_at DESC, s.id DESC`
   );
 }
 
 export async function getSeasonById(id: number): Promise<Season | null> {
   return queryOne<Season>('SELECT * FROM seasons WHERE id = ?', [id]);
+}
+
+export async function updateSeasonStatsVisibility(id: number, visible: boolean): Promise<void> {
+  await execute('UPDATE seasons SET public_stats_enabled = ? WHERE id = ?', [visible ? 1 : 0, id]);
 }
 
 // =====================================================
@@ -402,14 +407,16 @@ export interface AddPlayerToMatchInput {
   own_goals?: number;
   rating?: number | null;
   is_mvp?: boolean;
+  is_attacking_mvp?: boolean;
+  is_defensive_mvp?: boolean;
   comment?: string | null;
   lineup_position?: string | null;
 }
 
 export async function addPlayerToMatch(input: AddPlayerToMatchInput): Promise<number> {
   const res = await execute(
-    `INSERT INTO match_players (match_id, player_id, team, goals, assists, own_goals, rating, is_mvp, comment, lineup_position)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO match_players (match_id, player_id, team, goals, assists, own_goals, rating, is_mvp, is_attacking_mvp, is_defensive_mvp, comment, lineup_position)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        team = VALUES(team),
        goals = VALUES(goals),
@@ -417,6 +424,8 @@ export async function addPlayerToMatch(input: AddPlayerToMatchInput): Promise<nu
        own_goals = VALUES(own_goals),
        rating = VALUES(rating),
        is_mvp = VALUES(is_mvp),
+       is_attacking_mvp = VALUES(is_attacking_mvp),
+       is_defensive_mvp = VALUES(is_defensive_mvp),
        comment = VALUES(comment),
        lineup_position = VALUES(lineup_position)`,
     [
@@ -428,6 +437,8 @@ export async function addPlayerToMatch(input: AddPlayerToMatchInput): Promise<nu
       input.own_goals ?? 0,
       input.rating ?? null,
       input.is_mvp ? 1 : 0,
+      input.is_attacking_mvp ? 1 : 0,
+      input.is_defensive_mvp ? 1 : 0,
       input.comment ?? null,
       input.lineup_position ?? null,
     ]
@@ -443,8 +454,8 @@ export async function updateMatchPlayerStats(
   const values: unknown[] = [];
   for (const [k, v] of Object.entries(input)) {
     if (v === undefined) continue;
-    if (k === 'is_mvp') {
-      fields.push('is_mvp = ?');
+    if (k === 'is_mvp' || k === 'is_attacking_mvp' || k === 'is_defensive_mvp') {
+      fields.push(`${k} = ?`);
       values.push(v ? 1 : 0);
     } else {
       fields.push(`${k} = ?`);
@@ -470,15 +481,15 @@ export async function removeMatchPlayer(id: number): Promise<void> {
  * Računa se samo iz završenih utakmica gde je matches.is_counted = 1.
  */
 export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStats[]> {
-  const seasonMeta = await queryOne<{ counted_matches: number | string | null }>(
-    `SELECT COUNT(*) AS counted_matches
+  const seasonMetaPromise = queryOne<{ counted_weeks: number | string | null }>(
+    `SELECT
+       COUNT(DISTINCT YEARWEEK(played_at, 3)) AS counted_weeks
      FROM matches
      WHERE season_id = ?
        AND is_counted = 1
        AND DATE_ADD(played_at, INTERVAL 1 HOUR) <= NOW()`,
     [seasonId]
   );
-  const seasonCountedMatches = Number(seasonMeta?.counted_matches ?? 0);
 
   const sql = `
     SELECT
@@ -493,7 +504,6 @@ export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStat
       COALESCE(SUM(s.goals), 0) AS goals,
       COALESCE(SUM(s.assists), 0) AS assists,
       COALESCE(SUM(s.own_goals), 0) AS own_goals,
-      COALESCE(SUM(s.is_mvp), 0) AS match_mvp_count,
       AVG(s.rating) AS rating_average,
       SUM(CASE
         WHEN s.is_counted = 1 AND (
@@ -516,7 +526,6 @@ export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStat
         mp.assists,
         mp.own_goals,
         mp.rating,
-        mp.is_mvp,
         m.is_counted,
         m.result_type
       FROM match_players mp
@@ -528,7 +537,74 @@ export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStat
     GROUP BY p.id
     HAVING COUNT(s.mp_id) > 0
   `;
-  const rows = await query<Record<string, number | string | null>>(sql, [seasonId]);
+  const weeklySql = `
+    SELECT
+      mp.player_id,
+      YEARWEEK(m.played_at, 3) AS week_key,
+      COUNT(*) AS appearances,
+      COALESCE(SUM(mp.goals), 0) AS goals,
+      COALESCE(SUM(mp.assists), 0) AS assists,
+      COALESCE(SUM(mp.is_mvp), 0) AS legacy_match_mvp_count,
+      MAX(mp.is_attacking_mvp) AS attack_mvp_awarded,
+      MAX(mp.is_defensive_mvp) AS defense_mvp_awarded,
+      SUM(CASE
+        WHEN (mp.team = 'white' AND m.result_type = 'white_win') OR
+             (mp.team = 'colored' AND m.result_type = 'colored_win')
+        THEN 1 ELSE 0 END) AS wins,
+      SUM(CASE WHEN m.result_type = 'draw' THEN 1 ELSE 0 END) AS draws,
+      SUM(CASE
+        WHEN (mp.team = 'white' AND m.result_type = 'colored_win') OR
+             (mp.team = 'colored' AND m.result_type = 'white_win')
+        THEN 1 ELSE 0 END) AS losses
+    FROM match_players mp
+    JOIN matches m ON m.id = mp.match_id
+    WHERE m.season_id = ?
+      AND m.is_counted = 1
+      AND DATE_ADD(m.played_at, INTERVAL 1 HOUR) <= NOW()
+    GROUP BY mp.player_id, YEARWEEK(m.played_at, 3)
+  `;
+
+  const [seasonMeta, rows, weeklyRows] = await Promise.all([
+    seasonMetaPromise,
+    query<Record<string, number | string | null>>(sql, [seasonId]),
+    query<Record<string, number | string | null>>(weeklySql, [seasonId]),
+  ]);
+  const seasonCountedWeeks = Number(seasonMeta?.counted_weeks ?? 0);
+
+  const weeklyByPlayer = new Map<
+    number,
+    { weeks: number; score: number; attackMvps: number; defenseMvps: number }
+  >();
+  for (const week of weeklyRows) {
+    const playerId = Number(week.player_id);
+    const appearances = Number(week.appearances || 0);
+    if (appearances === 0) continue;
+
+    // Osnovni učinak duplih termina (uključujući istorijski MVP meča) je prosek.
+    // Nova nedeljna MVP priznanja zatim vrede po puna 3 boda, najviše jednom.
+    const performanceScore =
+      (Number(week.wins || 0) * 5.0 +
+        Number(week.draws || 0) * 2.0 +
+        Number(week.goals || 0) * 1.5 +
+        Number(week.assists || 0) * 1.0 +
+        Number(week.legacy_match_mvp_count || 0) * 3.0 -
+        Number(week.losses || 0) * 2.0) /
+      appearances;
+    const attackMvp = Number(week.attack_mvp_awarded || 0);
+    const defenseMvp = Number(week.defense_mvp_awarded || 0);
+    const weekScore = performanceScore + attackMvp * 3.0 + defenseMvp * 3.0;
+    const aggregate = weeklyByPlayer.get(playerId) ?? {
+      weeks: 0,
+      score: 0,
+      attackMvps: 0,
+      defenseMvps: 0,
+    };
+    aggregate.weeks += 1;
+    aggregate.score += weekScore;
+    aggregate.attackMvps += attackMvp;
+    aggregate.defenseMvps += defenseMvp;
+    weeklyByPlayer.set(playerId, aggregate);
+  }
 
   const stats: PlayerSeasonStats[] = rows.map((r) => {
       const goals = Number(r.goals || 0);
@@ -544,19 +620,14 @@ export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStat
       const apm = counted > 0 ? assists / counted : 0;
       const ga = goals + assists;
       const ppm = counted > 0 ? points / counted : 0;
-      const presence = seasonCountedMatches > 0 ? counted / seasonCountedMatches : 0;
-      const matchMvpCount = Number(r.match_mvp_count || 0);
-      // MVP lige (NBA-inspirisano): kompozit timskog uspeha (pobede/porazi) i
-      // individualnog učinka. Gol vredi više od asistencije; PORAZI oduzimaju.
-      // Svaki parametar ulazi tačno jednom — bez dvostrukog brojanja.
-      const mvp_score =
-        wins * 5.0 +          // timski uspeh — najvažniji (ko najviše pobeđuje)
-        draws * 2.0 +         // nerešeno
-        goals * 1.5 +         // učinak: golovi (vrede više od asistencija)
-        assists * 1.0 +       // učinak: asistencije
-        matchMvpCount * 3.0 + // MVP pojedinačnog meča
-        presence * 0.5 -      // dostupnost (odigrane utakmice)
-        losses * 2.0;         // PORAZI — jedini negativni faktor
+      const weekly = weeklyByPlayer.get(Number(r.player_id)) ?? {
+        weeks: 0,
+        score: 0,
+        attackMvps: 0,
+        defenseMvps: 0,
+      };
+      const weeklyPresence = seasonCountedWeeks > 0 ? weekly.weeks / seasonCountedWeeks : 0;
+      const mvp_score = weekly.score + weeklyPresence * 0.5;
       return {
         player_id: Number(r.player_id),
         display_name: String(r.display_name),
@@ -566,6 +637,9 @@ export async function getLeaderboard(seasonId: number): Promise<PlayerSeasonStat
         skill_total: Number(r.skill_total || 0),
         matches_played,
         counted_matches: counted,
+        counted_weeks: weekly.weeks,
+        attack_mvp_count: weekly.attackMvps,
+        defense_mvp_count: weekly.defenseMvps,
         goals,
         assists,
         own_goals,

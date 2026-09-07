@@ -1,4 +1,5 @@
-import { getActiveSeason, getMatches, getSeasonsWithMatches } from '@/lib/queries';
+import Link from 'next/link';
+import { getActiveSeason, getHistoricalStats, getMatches, getSeasons } from '@/lib/queries';
 import { MatchCard } from '@/components/MatchCard';
 import { SeasonFilterSelect } from '@/components/SeasonFilterSelect';
 
@@ -6,10 +7,12 @@ export const revalidate = 300;
 
 export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
   const sp = await searchParams;
-  const [seasons, active] = await Promise.all([getSeasonsWithMatches(), getActiveSeason()]);
+  const [seasons, active] = await Promise.all([getSeasons(), getActiveSeason()]);
   const seasonId = sp.season ? Number(sp.season) : active?.id;
 
-  const matches = seasonId ? await getMatches(seasonId) : [];
+  const [matches, historicalStats] = seasonId
+    ? await Promise.all([getMatches(seasonId), getHistoricalStats(seasonId)])
+    : [[], []];
   const currentSeason = seasons.find((s) => s.id === seasonId);
 
   return (
@@ -28,7 +31,16 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
 
       {matches.length === 0 ? (
         <div className="card p-8 sm:p-12 text-center text-muted text-sm sm:text-base">
-          Još uvek nema unetih utakmica u ovoj sezoni.
+          {historicalStats.length > 0 ? (
+            <>
+              <p>Za ovu sezonu dostupna je zbirna statistika, bez pojedinačnih izvještaja utakmica.</p>
+              <Link href={`/standings?season=${seasonId}`} className="btn-primary mt-5 inline-flex">
+                Pogledaj statistiku sezone
+              </Link>
+            </>
+          ) : (
+            'Još uvek nema unetih utakmica u ovoj sezoni.'
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 stagger">

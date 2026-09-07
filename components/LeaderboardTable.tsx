@@ -46,16 +46,16 @@ function compareGeneralLeague(a: PlayerSeasonStats, b: PlayerSeasonStats) {
 }
 
 /**
- * MVP trka — kompozitni skor (NBA-stil): kombinuje timski uspeh (pobede/porazi)
- * i individualni učinak (G+A), uz prisutnost/ocenu. Poredak prati mvp_score;
- * tie-break: pobede → G+A → manje poraza → manje odigranih → ime.
+ * MVP trka — kompozitni skor kombinuje timski uspeh, golove i asistencije,
+ * normalizovane po nedeljama. Poredak prati
+ * mvp_score; tie-break koriste proseke da dupli termini ne bi vratili prednost.
  */
 function compareMvpRace(a: PlayerSeasonStats, b: PlayerSeasonStats) {
   if (b.mvp_score !== a.mvp_score) return b.mvp_score - a.mvp_score;
-  if (b.wins !== a.wins) return b.wins - a.wins;
-  if (b.goals_plus_assists !== a.goals_plus_assists) return b.goals_plus_assists - a.goals_plus_assists;
-  if (a.losses !== b.losses) return a.losses - b.losses;
-  if (a.matches_played !== b.matches_played) return a.matches_played - b.matches_played;
+  if (b.goals_per_match !== a.goals_per_match) return b.goals_per_match - a.goals_per_match;
+  if (b.assists_per_match !== a.assists_per_match) return b.assists_per_match - a.assists_per_match;
+  if (b.points_per_match !== a.points_per_match) return b.points_per_match - a.points_per_match;
+  if (b.counted_weeks !== a.counted_weeks) return b.counted_weeks - a.counted_weeks;
 
   return a.display_name.localeCompare(b.display_name, 'sr');
 }

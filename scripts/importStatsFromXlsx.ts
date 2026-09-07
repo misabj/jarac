@@ -21,6 +21,13 @@ import slugify from 'slugify';
 const file = process.argv[2];
 const seasonName = process.argv[3];
 
+const SEASON_DATES: Record<string, { startsAt: string; endsAt: string }> = {
+  'Jarac 2019/20': { startsAt: '2019-09-01', endsAt: '2020-06-30' },
+  'Jarac 2021/22': { startsAt: '2021-09-01', endsAt: '2022-06-30' },
+  'Jarac 2022/23': { startsAt: '2022-09-01', endsAt: '2023-06-30' },
+  'Jarac 2024/25': { startsAt: '2024-09-01', endsAt: '2025-06-30' },
+};
+
 if (!file || !seasonName) {
   console.error('Upotreba: npm run import:stats:xlsx -- <putanja-do-xlsx> "Naziv sezone"');
   console.error('Primer:   npm run import:stats:xlsx -- "./data/Jarac 2025-26 - statistika.xlsx" "Jarac 2025/26"');
@@ -64,7 +71,7 @@ function numNullable(v: unknown): number | null {
 const COLUMN_ALIASES: Record<string, string[]> = {
   player:             ['igrac', 'igrač', 'ime', 'ime i prezime', 'name', 'player'],
   matches_played:     ['utakmice', 'broj utakmica', 'utak.'],
-  goals:              ['golovi', 'gol', 'g'],
+  goals:              ['golovi', 'broj golova', 'gol', 'g'],
   goals_per_match:    ['golovi po utakmici', 'g/utk', 'prosek golova'],
   assists:            ['asistencije', 'asist', 'a'],
   assists_per_match:  ['asistencije po utakmici', 'a/utk'],
@@ -82,10 +89,17 @@ const COLUMN_ALIASES: Record<string, string[]> = {
   points:             ['bodovi', 'bod'],
   points_per_match:   ['bodovi po utakmici', 'bod/utk'],
   own_goals:          ['autogolovi', 'ag'],
-  prev_avg:           ['prosek prosle sezone', 'prosek prošle sezone'],
+  prev_avg:           [
+    'prosek prosle sezone',
+    'prosek prošle sezone',
+    'prosek prethodne sezone',
+    'prosek pre dve sezone',
+  ],
   points_diff:        [
     'bodovna razlika u odnosu na proslu sezonu',
     'bodovna razlika u odnosu na prošlu sezonu',
+    'bodovna razlika u odnosu na prethodnu sezonu',
+    'bodovna razlika u odnosu na pre dve sezone',
     'bodovna razlika',
   ],
   prev_goals_avg:     ['prosek golova prosle sezone', 'prosek golova prošle sezone'],
@@ -95,6 +109,9 @@ const COLUMN_ALIASES: Record<string, string[]> = {
     'razlika u proseku golova',
   ],
   untracked:          ['utakmice bez upisane statistike', 'utak. bez statistike', 'bez statistike'],
+  unknown_goals_matches: ['broj utakmica sa nepoznatim brojem golova'],
+  known_goals_matches:   ['broj utakmica sa poznatim brojem golova'],
+  known_goals_average:   ['prosek po utakmici sa poznatim brojem golova'],
 };
 
 type ColMap = Partial<Record<keyof typeof COLUMN_ALIASES, number>>;
@@ -113,6 +130,9 @@ function buildColumnMap(headerRow: unknown[]): ColMap {
       // fallback: substring match (header sadrži alias)
       for (const alias of aliases) {
         const a = norm(alias);
+        // Jednoslovne skraćenice (A, G, P...) smiju se poklopiti samo tačno;
+        // u suprotnom bi npr. "A" iz asistencija pogodilo kolonu "Igrač".
+        if (a.length < 3) continue;
         idx = headers.findIndex((h) => h.includes(a));
         if (idx >= 0) break;
       }
@@ -188,10 +208,15 @@ async function main() {
   });
 
   // sezona — kreiraj ako ne postoji, ne diraj is_active
+  const seasonDates = SEASON_DATES[seasonName];
   await conn.execute(
-    `INSERT INTO seasons (name, is_active) VALUES (?, 0)
-     ON DUPLICATE KEY UPDATE name = VALUES(name)`,
-    [seasonName]
+    `INSERT INTO seasons (name, starts_at, ends_at, is_active, public_stats_enabled)
+     VALUES (?, ?, ?, 0, 1)
+     ON DUPLICATE KEY UPDATE
+       starts_at = COALESCE(VALUES(starts_at), starts_at),
+       ends_at = COALESCE(VALUES(ends_at), ends_at),
+       public_stats_enabled = 1`,
+    [seasonName, seasonDates?.startsAt ?? null, seasonDates?.endsAt ?? null]
   );
   const [seasonRows] = await conn.execute('SELECT id FROM seasons WHERE name = ?', [seasonName]);
   const seasonId = (seasonRows as { id: number }[])[0].id;
@@ -236,7 +261,7 @@ async function main() {
       }
       const [ins] = await conn.execute(
         `INSERT INTO players (first_name, last_name, display_name, slug, is_active)
-         VALUES (?, ?, ?, ?, 1)`,
+         VALUES (?, ?, ?, ?, 0)`,
         [first, last || rawName, display, slug]
       );
       playerId = (ins as mysql.ResultSetHeader).insertId;
@@ -250,25 +275,33 @@ async function main() {
       return idx !== undefined ? row[idx] : undefined;
     };
 
+    const optionalNum = (key: keyof typeof COLUMN_ALIASES) =>
+      colMap[key] === undefined ? null : num(get(key));
+    const optionalNumNullable = (key: keyof typeof COLUMN_ALIASES) =>
+      colMap[key] === undefined ? null : numNullable(get(key));
+
     const data = {
       matches_played:               num(get('matches_played')),
       goals:                        num(get('goals')),
       goals_per_match:              num(get('goals_per_match')),
-      assists:                      num(get('assists')),
-      assists_per_match:            num(get('assists_per_match')),
-      goals_plus_assists:           num(get('ga')),
-      goals_plus_assists_per_match: num(get('ga_per_match')),
+      assists:                      optionalNum('assists'),
+      assists_per_match:            optionalNum('assists_per_match'),
+      goals_plus_assists:           optionalNum('ga'),
+      goals_plus_assists_per_match: optionalNum('ga_per_match'),
       wins:                         num(get('wins')),
       draws:                        num(get('draws')),
       losses:                       num(get('losses')),
       points:                       num(get('points')),
       points_per_match:             num(get('points_per_match')),
       own_goals:                    num(get('own_goals')),
-      previous_season_average:      numNullable(get('prev_avg')),
-      points_average_diff:          numNullable(get('points_diff')),
-      previous_season_goals_average: numNullable(get('prev_goals_avg')),
-      goals_average_diff:           numNullable(get('goals_diff')),
-      untracked_matches:            num(get('untracked')),
+      previous_season_average:      optionalNumNullable('prev_avg'),
+      points_average_diff:          optionalNumNullable('points_diff'),
+      previous_season_goals_average: optionalNumNullable('prev_goals_avg'),
+      goals_average_diff:           optionalNumNullable('goals_diff'),
+      untracked_matches:            optionalNum('untracked'),
+      unknown_goals_matches:        optionalNum('unknown_goals_matches'),
+      known_goals_matches:          optionalNum('known_goals_matches'),
+      known_goals_average:          optionalNumNullable('known_goals_average'),
     };
 
     await conn.execute(
@@ -276,8 +309,9 @@ async function main() {
         (season_id, player_id, matches_played, goals, goals_per_match, assists, assists_per_match,
          goals_plus_assists, goals_plus_assists_per_match, wins, draws, losses, points, points_per_match,
          own_goals, previous_season_average, points_average_diff, previous_season_goals_average,
-         goals_average_diff, untracked_matches)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         goals_average_diff, untracked_matches, unknown_goals_matches, known_goals_matches,
+         known_goals_average)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          matches_played = VALUES(matches_played),
          goals = VALUES(goals),
@@ -296,7 +330,10 @@ async function main() {
          points_average_diff = VALUES(points_average_diff),
          previous_season_goals_average = VALUES(previous_season_goals_average),
          goals_average_diff = VALUES(goals_average_diff),
-         untracked_matches = VALUES(untracked_matches)`,
+         untracked_matches = VALUES(untracked_matches),
+         unknown_goals_matches = VALUES(unknown_goals_matches),
+         known_goals_matches = VALUES(known_goals_matches),
+         known_goals_average = VALUES(known_goals_average)`,
       [
         seasonId,
         playerId,
@@ -318,6 +355,9 @@ async function main() {
         data.previous_season_goals_average,
         data.goals_average_diff,
         data.untracked_matches,
+        data.unknown_goals_matches,
+        data.known_goals_matches,
+        data.known_goals_average,
       ]
     );
     imported++;

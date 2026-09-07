@@ -29,10 +29,11 @@ export default async function HomePage() {
     getActiveSeason(),
     getAllAwardsWithSeason(),
   ]);
+  const statsVisible = activeSeason?.public_stats_enabled === 1;
 
   const [currentStats, latest, upcomingMatches, allMatches] = activeSeason
     ? await Promise.all([
-        getLeaderboard(activeSeason.id),
+        statsVisible ? getLeaderboard(activeSeason.id) : Promise.resolve([]),
         getLatestMatch(activeSeason.id),
         getUpcomingMatches(activeSeason.id, 3),
         getMatches(activeSeason.id),
@@ -49,7 +50,7 @@ export default async function HomePage() {
   // Fallback: ako aktivna sezona nema utakmica, prikaži istorijsku
   let historicalSeason = null;
   let historicalStats: Awaited<ReturnType<typeof getHistoricalStats>> = [];
-  if (!hasCurrentData) {
+  if (statsVisible && !hasCurrentData) {
     const hs = await getSeasonWithMostHistory();
     if (hs) {
       historicalSeason = hs;
@@ -86,13 +87,13 @@ export default async function HomePage() {
     );
   }
 
-  const displaySeason = hasCurrentData ? activeSeason : historicalSeason ?? activeSeason;
+  const displaySeason = statsVisible && !hasCurrentData ? historicalSeason ?? activeSeason : activeSeason;
   const awardsByPlayer = groupAwardsByPlayer(
     displaySeason ? allAwards.filter((award) => award.season_id === displaySeason.id) : []
   );
   const competitionSuffix = seasonCompetitionSuffix(displaySeason);
   const statsTotalGoals = hasCurrentData ? totalGoals : histTotalGoals;
-  const matchesTotal = hasCurrentData ? totalMatchesPlayed : histMaxMatches;
+  const matchesTotal = statsVisible && !hasCurrentData ? histMaxMatches : totalMatchesPlayed;
   const activePlayersTotal = hasCurrentData
     ? currentStats.filter((s) => s.matches_played > 0).length
     : historicalStats.length;
@@ -172,12 +173,23 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-4 sm:gap-3 stagger">
-        <Stat label="Odigranih utakmica" value={matchesTotal} />
-        <Stat label="Igrača" value={activePlayersTotal} />
-        <Stat label="Golova" value={statsTotalGoals} />
-        <Stat label="Termin" value="18h" small />
-      </div>
+      {statsVisible ? (
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-4 sm:gap-3 stagger">
+          <Stat label="Odigranih utakmica" value={matchesTotal} />
+          <Stat label="Igrača" value={activePlayersTotal} />
+          <Stat label="Golova" value={statsTotalGoals} />
+          <Stat label="Termini" value="17h i 18h" small />
+        </div>
+      ) : (
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-4 sm:gap-3">
+          <Stat label="Odigranih utakmica" value={totalMatchesPlayed} />
+          <div className="col-span-2 rounded-xl border border-warning/30 bg-warning/[0.06] px-4 py-3 text-center">
+            <div className="font-display font-bold text-warning">🔒 Statistika zaključana</div>
+            <div className="mt-1 text-[11px] text-muted">Objavljivanje na polusezoni</div>
+          </div>
+          <Stat label="Termini" value="17h i 18h" small />
+        </div>
+      )}
 
       {/* LATEST MATCH — iznad statistike sezone */}
       {hasCurrentData && latest && (
@@ -232,7 +244,7 @@ export default async function HomePage() {
       )}
 
       {/* AKTIVNA SEZONA */}
-      {hasCurrentData && (
+      {hasCurrentData && statsVisible && (
         <section className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 stagger">
           <div className="stagger-item">
             <StatCard
@@ -309,7 +321,7 @@ export default async function HomePage() {
       )}
 
       {/* ISTORIJSKA SEZONA — Izveštaj iz Excela */}
-      {!hasCurrentData && historicalSeason && historicalStats.length > 0 && (
+      {statsVisible && !hasCurrentData && historicalSeason && historicalStats.length > 0 && (
         <section className="mt-8 sm:mt-14 animate-fade-up">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4 sm:mb-5">
             <div>

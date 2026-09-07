@@ -32,7 +32,7 @@ export default async function AdminMatchEditPage({ params }: { params: Promise<{
       </div>
 
       <MatchSquadEditor
-        key={squad.map((player) => `${player.id}:${player.team}:${player.goals}:${player.assists}:${player.own_goals}:${player.rating ?? ''}:${player.is_mvp}`).join('|')}
+        key={squad.map((player) => `${player.id}:${player.team}:${player.goals}:${player.assists}:${player.own_goals}:${player.rating ?? ''}:${player.is_mvp}:${player.is_attacking_mvp}:${player.is_defensive_mvp}`).join('|')}
         matchId={matchId}
         players={squad}
         allPlayers={players}

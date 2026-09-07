@@ -9,9 +9,10 @@ interface Props {
   stats: PlayerSeasonStats[];
   activeIds: number[];
   awardsByPlayer?: Record<number, AwardWithSeason[]>;
+  statsVisible?: boolean;
 }
 
-export function PlayersList({ stats, activeIds, awardsByPlayer }: Props) {
+export function PlayersList({ stats, activeIds, awardsByPlayer, statsVisible = true }: Props) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'active' | 'all'>('active');
 
@@ -21,8 +22,12 @@ export function PlayersList({ stats, activeIds, awardsByPlayer }: Props) {
     return stats
       .filter((s) => (filter === 'active' ? activeSet.has(s.player_id) : true))
       .filter((s) => (q ? s.display_name.toLowerCase().includes(q.toLowerCase()) || (s.nickname ?? '').toLowerCase().includes(q.toLowerCase()) : true))
-      .sort((a, b) => b.points - a.points || b.goals - a.goals || a.display_name.localeCompare(b.display_name));
-  }, [stats, q, filter, activeSet]);
+      .sort((a, b) =>
+        statsVisible
+          ? b.points - a.points || b.goals - a.goals || a.display_name.localeCompare(b.display_name)
+          : a.display_name.localeCompare(b.display_name, 'sr')
+      );
+  }, [stats, q, filter, activeSet, statsVisible]);
 
   return (
     <div>
@@ -54,7 +59,7 @@ export function PlayersList({ stats, activeIds, awardsByPlayer }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 stagger">
           {filtered.map((s) => (
             <div key={s.player_id} className="stagger-item">
-              <PlayerCard stat={s} awards={awardsByPlayer?.[s.player_id]} />
+              <PlayerCard stat={s} awards={awardsByPlayer?.[s.player_id]} statsVisible={statsVisible} />
             </div>
           ))}
         </div>

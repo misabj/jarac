@@ -22,6 +22,7 @@ import {
   deleteGalleryImage,
   createBeerDonation,
   deleteBeerDonation,
+  updateSeasonStatsVisibility,
 } from '@/lib/queries';
 import { calculateSkillTotal, PLAYER_SKILL_FIELDS, type PlayerSkillField } from '@/lib/playerSkills';
 import { getPlayerPhotosDir } from '@/lib/playerPhotos';
@@ -72,6 +73,15 @@ export async function loginAction(formData: FormData) {
 export async function logoutAction() {
   await clearAdminCookie();
   redirect('/admin');
+}
+
+export async function updateSeasonStatsVisibilityAction(formData: FormData) {
+  await requireAdmin();
+  const seasonId = Number(formData.get('season_id'));
+  if (!seasonId) return;
+  await updateSeasonStatsVisibility(seasonId, formData.get('public_stats_enabled') === '1');
+  revalidatePublicPages();
+  revalidatePath('/admin');
 }
 
 // ---------------------- PLAYERS ----------------------
@@ -242,7 +252,8 @@ export async function addMatchPlayerAction(formData: FormData) {
     assists: Number(formData.get('assists') || 0),
     own_goals: Number(formData.get('own_goals') || 0),
     rating: formData.get('rating') ? Number(formData.get('rating')) : null,
-    is_mvp: formData.get('is_mvp') === 'on',
+    is_attacking_mvp: formData.get('is_attacking_mvp') === 'on',
+    is_defensive_mvp: formData.get('is_defensive_mvp') === 'on',
     comment: (formData.get('comment') as string) || null,
   });
   await updateMatchScoreFromPlayerStats(match_id);
@@ -261,7 +272,8 @@ export async function updateMatchPlayerAction(formData: FormData) {
     assists: Number(formData.get('assists') || 0),
     own_goals: Number(formData.get('own_goals') || 0),
     rating: formData.get('rating') ? Number(formData.get('rating')) : null,
-    is_mvp: formData.get('is_mvp') === 'on',
+    is_attacking_mvp: formData.get('is_attacking_mvp') === 'on',
+    is_defensive_mvp: formData.get('is_defensive_mvp') === 'on',
     comment: (formData.get('comment') as string) || null,
   });
   await updateMatchScoreFromPlayerStats(match_id);
@@ -436,4 +448,3 @@ export async function deleteBeerDonationAction(formData: FormData) {
   await deleteBeerDonation(id);
   revalidatePath('/admin/beer');
 }
-
