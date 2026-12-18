@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl bg-background/70 supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 md:bg-background/70 md:backdrop-blur-xl">
       <div className="relative mx-auto max-w-7xl px-3 sm:px-6 h-14 sm:h-16 flex items-center gap-3 sm:gap-4">
         <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
           <span className="relative grid h-9 w-9 sm:h-10 sm:w-10 place-items-center rounded-xl bg-gradient-primary text-background font-black text-base sm:text-lg shadow-glow-primary group-hover:scale-110 transition-transform duration-300 shrink-0 overflow-hidden">
@@ -105,19 +105,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="sr" className={`${inter.variable} ${display.variable}`}>
       <body className="min-h-screen flex flex-col font-sans antialiased selection:bg-primary/30 selection:text-text">
         {/* Ambient gradient backdrop */}
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[520px] w-[820px] rounded-full bg-primary/[0.08] blur-[120px]" />
-          <div className="absolute top-1/3 -right-40 h-[420px] w-[420px] rounded-full bg-secondary/[0.07] blur-[120px]" />
-          <div className="absolute bottom-0 -left-40 h-[360px] w-[360px] rounded-full bg-warning/[0.05] blur-[120px]" />
-          <div
-            className="absolute inset-0 opacity-[0.04] mix-blend-overlay"
-            style={{
-              backgroundImage:
-                'radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)',
-              backgroundSize: '22px 22px',
-            }}
-          />
-        </div>
+        {/* Ambient backdrop: plain gradients instead of filter: blur() / mix-blend,
+            which are very expensive to composite on mobile GPUs. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-10"
+          style={{
+            backgroundImage: [
+              'radial-gradient(rgba(255,255,255,0.028) 1px, transparent 1px)',
+              'radial-gradient(ellipse 820px 520px at 50% -10%, rgba(34,197,94,0.08), transparent 70%)',
+              'radial-gradient(circle 420px at 100% 45%, rgba(56,189,248,0.07), transparent 70%)',
+              'radial-gradient(circle 380px at 0% 100%, rgba(245,158,11,0.05), transparent 70%)',
+            ].join(','),
+            backgroundSize: '22px 22px, auto, auto, auto',
+          }}
+        />
 
         <Nav />
         <main className="flex-1 animate-page-in">{children}</main>

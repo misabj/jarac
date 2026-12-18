@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { createPlayerAction, updatePlayerAction } from '@/app/admin/actions';
 import { PlayerAvatar } from './PlayerAvatar';
 import type { Player } from '@/lib/types';
+import { resizeImageFile, setInputFile } from '@/lib/resizeImage';
 import { calculateSkillTotal, PLAYER_SKILL_FIELDS, PLAYER_SKILL_LABELS, type PlayerSkillField } from '@/lib/playerSkills';
 
 export function AdminPlayerForm({ player }: { player?: Player }) {
@@ -32,17 +33,21 @@ export function AdminPlayerForm({ player }: { player?: Player }) {
     };
   }, [preview]);
 
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const original = input.files?.[0];
+    if (!original) return;
+    if (!original.type.startsWith('image/')) {
       alert('Molim izaberi sliku (jpg, png, webp…).');
-      e.target.value = '';
+      input.value = '';
       return;
     }
+    // Downscale in the browser so the server stores a small avatar.
+    const resized = await resizeImageFile(original);
+    const file = resized !== original && setInputFile(input, resized) ? resized : original;
     if (file.size > 8 * 1024 * 1024) {
       alert('Slika je prevelika (maks. 8 MB).');
-      e.target.value = '';
+      input.value = '';
       return;
     }
     if (preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview);

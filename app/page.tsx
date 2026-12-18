@@ -351,7 +351,7 @@ export default async function HomePage() {
 
 function Stat({ label, value, small = false }: { label: string; value: string | number; small?: boolean }) {
   return (
-    <div className="stagger-item bg-background/40 border border-border/60 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 backdrop-blur transition-all hover:border-primary/40 hover:bg-background/60">
+    <div className="stagger-item bg-background/40 border border-border/60 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 transition-all hover:border-primary/40 hover:bg-background/60">
       <div className="stat-label">{label}</div>
       <div className={small ? 'text-base sm:text-lg font-display font-bold' : 'stat-value text-xl sm:text-2xl'}>
         {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}

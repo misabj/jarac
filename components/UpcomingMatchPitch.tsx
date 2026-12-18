@@ -246,7 +246,7 @@ function ReserveBench({
   const borderClass = team === 'white' ? 'border-white/20' : 'border-warning/30';
 
   return (
-    <div className={`rounded-xl border ${borderClass} bg-background/45 ${compact ? 'px-2.5 py-2' : 'px-3 py-2.5'} backdrop-blur`}>
+    <div className={`rounded-xl border ${borderClass} bg-background/45 ${compact ? 'px-2.5 py-2' : 'px-3 py-2.5'}`}>
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{title}</div>
       <div className="flex flex-wrap gap-2">
         {players.map((player) => (

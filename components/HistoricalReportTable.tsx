@@ -177,8 +177,8 @@ export function HistoricalReportTable({ rows, awardsByPlayer }: Props) {
           <table className="table-base min-w-full text-[13px] sm:text-sm">
             <thead>
               <tr>
-                <th className="text-left sticky left-0 z-20 bg-background/95 backdrop-blur min-w-[44px]">#</th>
-                <th className="text-left sticky left-[44px] z-20 bg-background/95 backdrop-blur min-w-[180px]">Igrač</th>
+                <th className="text-left sticky left-0 z-20 bg-background min-w-[44px]">#</th>
+                <th className="text-left sticky left-[44px] z-20 bg-background min-w-[180px]">Igrač</th>
                 {visibleCols.map((c) => (
                   <th
                     key={c.key}
@@ -199,7 +199,7 @@ export function HistoricalReportTable({ rows, awardsByPlayer }: Props) {
             <tbody>
               {sorted.map((row, idx) => (
                 <tr key={row.player_id} className={idx === 0 ? 'bg-primary/[0.05]' : ''}>
-                  <td className="sticky left-0 z-10 bg-card/95 backdrop-blur">
+                  <td className="sticky left-0 z-10 bg-card">
                     <span
                       className={`inline-grid place-items-center h-7 w-7 rounded-lg text-xs font-bold tabular-nums ${
                         idx === 0
@@ -214,7 +214,7 @@ export function HistoricalReportTable({ rows, awardsByPlayer }: Props) {
                       {idx + 1}
                     </span>
                   </td>
-                  <td className="sticky left-[44px] z-10 bg-card/95 backdrop-blur">
+                  <td className="sticky left-[44px] z-10 bg-card">
                     <a href={`/players/${row.slug}`} className="flex items-center gap-2.5 group min-w-[160px]">
                       <PlayerAvatar name={row.display_name} photoUrl={row.photo_url} size={28} />
                       <span className="font-medium truncate group-hover:text-primary transition-colors inline-flex items-center gap-1.5 min-w-0">

@@ -16,3 +16,9 @@ npm-debug.log*
 .vercel
 .turbo
 public/uploads
+
+# Local-only: production DB dumps, backups and deploy builds (never commit)
+/pcnrs_jarac.sql
+/_db_backups/
+/_deploy*/
+/_player_photos_originals/
