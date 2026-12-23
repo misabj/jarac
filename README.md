@@ -23,7 +23,7 @@ app/                Next.js stranice (App Router)
 components/         UI komponente (PlayerCard, StatCard, MatchCard...)
 lib/                db.ts, queries.ts, auth.ts, format.ts, types.ts
 db/schema.sql       Kompletna MySQL šema
-scripts/            seed, importPlayersFromCsv, importHistoricalStatsFromCsv, applySchema
+scripts/            seed, importi, makeDeploy (npm run deploy:package)
 public/images/players/   Folder za slike igrača (lokalne, ne URL)
 ```
 
@@ -279,3 +279,7 @@ Javni API, samo za čitanje, za mobilnu aplikaciju Jarac (poseban Expo projekat 
 | `GET /api/v1/gallery` | galerija |
 
 Kod: `lib/mobile/` (`types.ts` je ugovor sa aplikacijom, aplikacija ima kopiju u `src/lib/types.ts`), rute u `app/api/v1/`. Vremena utakmica se šalju i kao `starts_at` (ISO, UTC), računato po vremenskoj zoni Europe/Belgrade.
+
+## Deploy
+
+Vidi [DEPLOY.md](DEPLOY.md): paket se pravi sa `npm run deploy:package` iz grane `main`.
