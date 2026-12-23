@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!matchId) return apiError('Utakmica nije pronađena.', 404);
   return handleApi(async () => {
     const payload = await buildMatch(matchId);
-    return payload ? apiJson(payload) : apiError('Utakmica nije pronađena.', 404);
+    return payload ? apiJson(payload, payload.match.status === 'live' ? 5 : 30) : apiError('Utakmica nije pronađena.', 404);
   });
 }
 

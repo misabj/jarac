@@ -5,6 +5,8 @@ import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { TeamBadge } from '@/components/TeamBadge';
 import { UpcomingMatchPitch } from '@/components/UpcomingMatchPitch';
 import { MatchScorerLists } from '@/components/MatchScorerLists';
+import { LiveRefresh } from '@/components/LiveRefresh';
+import { belgradeLocalToEpoch, MATCH_DURATION_MS } from '@/lib/mobile/time';
 import { fmtDateTime, fmtNum } from '@/lib/format';
 import type { MatchPlayerWithPlayer } from '@/lib/types';
 
@@ -34,6 +36,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
   const defenseMvp = players.find((p) => p.is_defensive_mvp);
 
   const finished = isMatchFinished(match.played_at);
+  const startsAt = belgradeLocalToEpoch(match.played_at);
 
   const winner =
     match.result_type === 'white_win'
@@ -61,9 +64,12 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
         />
 
         <div className="relative">
-          <div className="chip mb-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-pulse" />
-            Fudbal br. {match.match_number} • {match.venue}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <LiveRefresh startsAt={startsAt} endsAt={startsAt + MATCH_DURATION_MS} />
+            <div className="chip">
+              <span className="h-1.5 w-1.5 rounded-full bg-secondary animate-pulse" />
+              Fudbal br. {match.match_number} • {match.venue}
+            </div>
           </div>
 
           <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight animate-fade-up">

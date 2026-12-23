@@ -5,7 +5,7 @@
  */
 
 const TIME_ZONE = 'Europe/Belgrade';
-const MATCH_DURATION_MS = 60 * 60 * 1000;
+export const MATCH_DURATION_MS = 60 * 60 * 1000;
 
 const formatter = new Intl.DateTimeFormat('en-US', {
   timeZone: TIME_ZONE,
