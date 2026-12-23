@@ -25,6 +25,8 @@ Ako izdanje donosi novu migraciju u `db/`, primeni je **pre** postavljanja paket
 | Migracija | Za šta |
 |---|---|
 | `db/migration_push_notifications.sql` | obaveštenja o postavama (tabele `push_devices`, `notification_log`) |
+| `db/migration_admin_sessions.sql` | admin u aplikaciji: prijave (tabela `admin_sessions`); posle postavljanja se ponovo prijavi i na sajtu |
+| `db/migration_player_aliases.sql` | zapamćeni Viber nadimci (tabela `player_aliases`) |
 
 ## 2. Postavi na server (cPanel, folder `jarac.rs`)
 
