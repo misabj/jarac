@@ -30,12 +30,15 @@ function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** Today if it is Wednesday before 19:00 in Belgrade, otherwise the next Wednesday. */
-export function defaultTerminDate(now: Date = new Date()): string {
+/**
+ * Today if it is Wednesday before 19:00 in Belgrade, otherwise the next Wednesday.
+ * Wednesdays in `taken` (days that already have matches) are skipped.
+ */
+export function defaultTerminDate(now: Date = new Date(), taken: ReadonlySet<string> = new Set()): string {
   const { date, weekday, hour } = belgradeParts(now);
-  if (weekday === WEDNESDAY && hour < 19) return date;
-  const ahead = (WEDNESDAY - weekday + 7) % 7 || 7;
-  return addDays(date, ahead);
+  let day = weekday === WEDNESDAY && hour < 19 ? date : addDays(date, (WEDNESDAY - weekday + 7) % 7 || 7);
+  for (let i = 0; i < 52 && taken.has(day); i++) day = addDays(day, 7);
+  return day;
 }
 
 /** Highest leading round number ("16b" → 16) plus one. */

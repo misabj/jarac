@@ -30,14 +30,15 @@ export interface TerminDefaults {
 
 export async function getTerminDefaults(): Promise<TerminDefaults> {
   const season: Season | null = await getActiveSeason();
-  const [numbers, last] = await Promise.all([
+  const [numbers, last, upcoming] = await Promise.all([
     season ? query<{ match_number: string }>('SELECT match_number FROM matches WHERE season_id = ?', [season.id]) : [],
     queryOne<{ selector_name: string | null; venue: string | null }>(
       'SELECT selector_name, venue FROM matches ORDER BY played_at DESC, id DESC LIMIT 1'
     ),
+    query<{ day: string }>('SELECT DISTINCT DATE_FORMAT(played_at, "%Y-%m-%d") AS day FROM matches WHERE played_at >= CURDATE()'),
   ]);
   return {
-    date: defaultTerminDate(),
+    date: defaultTerminDate(new Date(), new Set(upcoming.map((u) => u.day))),
     season: season ? { id: Number(season.id), name: season.name } : null,
     next_round: nextRound(numbers.map((n) => n.match_number)),
     selector_name: last?.selector_name ?? null,

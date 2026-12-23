@@ -115,3 +115,10 @@ test('aliases list', () => {
   assert.deepEqual(parseAliases(undefined), []);
   assert.deepEqual(parseAliases([{ raw: 'Moša', player_id: 10 }, { raw: '', player_id: 1 }, { raw: 'x', player_id: 'a' }, 5]), [{ raw: 'Moša', player_id: 10 }]);
 });
+
+test('defaultTerminDate skips Wednesdays that already have matches', () => {
+  const now = new Date('2026-12-23T10:00:00Z');
+  assert.equal(defaultTerminDate(now, new Set(['2026-12-23'])), '2026-12-30');
+  assert.equal(defaultTerminDate(now, new Set(['2026-12-23', '2026-12-30'])), '2027-01-06');
+  assert.equal(defaultTerminDate(now, new Set(['2026-12-24'])), '2026-12-23');
+});

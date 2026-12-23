@@ -265,3 +265,59 @@ export interface AdminMatchesPayload {
   /** Latest 10 not in `current`, newest first. */
   recent: ApiMatch[];
 }
+
+export interface AdminPlayer extends ApiPlayerRef {
+  is_active: boolean;
+}
+
+export interface AdminPlayersPayload {
+  /** All players, active first, then by name. */
+  players: AdminPlayer[];
+}
+
+export interface TerminDefaultsPayload {
+  /** 'YYYY-MM-DD': today if it is Wednesday before 19h, otherwise the next Wednesday. */
+  date: string;
+  season: { id: number; name: string } | null;
+  next_round: number;
+  selector_name: string | null;
+  venue: string;
+}
+
+export interface LineupParseName {
+  raw: string;
+  reserve: boolean;
+  /** Set when the name matched exactly one player. */
+  player_id: number | null;
+  /** Player ids to offer when unresolved. */
+  candidates: number[];
+}
+
+export interface LineupParsePayload {
+  termini: Array<{ time: string | null; white: LineupParseName[]; colored: LineupParseName[] }>;
+  warnings: string[];
+}
+
+export interface TerminCreatedPayload {
+  match_ids: number[];
+}
+
+export interface LineupConflictPayload {
+  error: string;
+  /** Names of players with stats that the save would remove. */
+  players: string[];
+}
+
+export interface NotifyPreviewPayload {
+  date: string;
+  title: string | null;
+  body: string | null;
+  device_count: number;
+  /** 'YYYY-MM-DD HH:MM:SS' of the last lineup notification for that day. */
+  last_sent_at: string | null;
+}
+
+export interface NotifyResultPayload {
+  ok: boolean;
+  message: string;
+}
