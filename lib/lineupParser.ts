@@ -40,7 +40,7 @@ const TEAM_RE = /^(beli|sareni)(?:\s+tim)?\s*(?::\s*(.*))?$/;
 function fold(s: string): string {
   return s
     .toLowerCase()
-    .replace(/đ/g, 'dj')
+    .replace(/[đð]/g, 'dj')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 }

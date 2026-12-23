@@ -153,3 +153,8 @@ test("learned aliases win over everything", () => {
   // an alias pointing to a deleted player is ignored
   assert.equal(matchPlayer("Moša", PLAYERS, new Map([["mosa", 999]])).playerId, null);
 });
+
+test('normalizeName treats Ð/ð (eth, often typed instead of Đ) like Đ', () => {
+  assert.equal(normalizeName('Ðef'), 'djef');
+  assert.equal(normalizeName('Đef'), 'djef');
+});
