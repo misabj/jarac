@@ -21,7 +21,8 @@
     "migrate:lineups": "node --import tsx/esm scripts/migrateLineupPositions.ts",
     "fix:prev-season": "node --import tsx/esm scripts/fixPreviousSeasonStats.ts",
     "shrink:photos": "node --import tsx/esm scripts/shrinkPlayerPhotos.ts",
-    "deploy:package": "node scripts/makeDeploy.mjs"
+    "deploy:package": "node scripts/makeDeploy.mjs",
+    "test": "node --import tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "mysql2": "^3.11.4",

@@ -33,12 +33,11 @@ import type {
 import { isSummerDevelopmentLeague } from '../seasonLabels';
 import { PLAYER_SKILL_FIELDS, PLAYER_SKILL_LABELS, hasAnyPlayerSkill } from '../playerSkills';
 import { belgradeLocalToIso, matchStatus } from './time';
+import { buildLineup } from './lineup';
 import type {
   ApiSeason,
   ApiMatch,
   ApiMatchPlayer,
-  ApiLineup,
-  ApiTeamLineup,
   ApiLeader,
   ApiStandingRow,
   ApiAward,
@@ -92,7 +91,7 @@ export function toApiMatch(m: Match): ApiMatch {
   };
 }
 
-function toApiMatchPlayer(p: MatchPlayerWithPlayer): ApiMatchPlayer {
+export function toApiMatchPlayer(p: MatchPlayerWithPlayer): ApiMatchPlayer {
   return {
     entry_id: Number(p.id),
     id: Number(p.player_id),
@@ -191,45 +190,6 @@ function historicalToStandingRow(h: HistoricalPlayerStats): ApiStandingRow {
 function round(value: number, digits = 2): number {
   const f = 10 ** digits;
   return Math.round((Number(value) || 0) * f) / f;
-}
-
-// ---------------------------------------------------------------------------
-// Lineups (same rules as components/UpcomingMatchPitch.tsx)
-// ---------------------------------------------------------------------------
-
-const STARTER_POSITIONS = ['goalkeeper', 'defense_top', 'defense_bottom', 'attack_top', 'attack_bottom'] as const;
-
-function isReserve(p: ApiMatchPlayer): boolean {
-  if (p.lineup_position) return p.lineup_position === 'reserve';
-  return (p.comment ?? '').toLowerCase().includes('reserve');
-}
-
-function splitTeam(players: ApiMatchPlayer[]): ApiTeamLineup {
-  const reserves = players.filter(isReserve);
-  const assigned = new Map<string, ApiMatchPlayer>();
-  const automatic: ApiMatchPlayer[] = [];
-  for (const p of players.filter((x) => !isReserve(x))) {
-    const pos = p.lineup_position;
-    if (pos && (STARTER_POSITIONS as readonly string[]).includes(pos) && !assigned.has(pos)) {
-      assigned.set(pos, p);
-    } else {
-      automatic.push(p);
-    }
-  }
-  const ordered = STARTER_POSITIONS.map((pos) => assigned.get(pos) ?? automatic.shift())
-    .filter((p): p is ApiMatchPlayer => Boolean(p))
-    .concat(automatic);
-  return { starters: ordered.slice(0, 5), reserves: [...ordered.slice(5), ...reserves] };
-}
-
-function buildLineup(players: ApiMatchPlayer[]): ApiLineup {
-  const white = players.filter((p) => p.team === 'white');
-  const colored = players.filter((p) => p.team === 'colored');
-  return {
-    white: splitTeam(white),
-    colored: splitTeam(colored),
-    has_lineups: white.length > 0 || colored.length > 0,
-  };
 }
 
 // ---------------------------------------------------------------------------
