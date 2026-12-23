@@ -134,12 +134,22 @@ test('ambiguous or unknown names stay unresolved with candidates', () => {
   const amb = matchPlayer('Ilić I.', PLAYERS);
   assert.equal(amb.playerId, null);
   assert.deepEqual(amb.candidates.sort(), [11, 12]);
-  const zoki = matchPlayer('Zoki P.', PLAYERS);
-  assert.equal(zoki.playerId, null);
   assert.deepEqual(matchPlayer('Nepoznati', PLAYERS), { playerId: null, candidates: [] });
 });
 
 test('similar spelling is offered as a candidate, never auto-picked', () => {
   const players: PlayerLite[] = [{ id: 1, display_name: 'Petrović Miša', nickname: 'Miša Philips', is_active: true }];
   assert.deepEqual(matchPlayer('Filips', players), { playerId: null, candidates: [1] });
+});
+
+test("word + initial combines nickname and surname: Zoki P. = Zoki TX (Panić)", () => {
+  assert.equal(matchPlayer("Zoki P.", PLAYERS).playerId, 7);
+});
+
+test("learned aliases win over everything", () => {
+  const aliases = new Map([["mosa", 5]]);
+  assert.equal(matchPlayer("Moša", PLAYERS, aliases).playerId, 5);
+  assert.equal(matchPlayer("Moša", PLAYERS).playerId, null);
+  // an alias pointing to a deleted player is ignored
+  assert.equal(matchPlayer("Moša", PLAYERS, new Map([["mosa", 999]])).playerId, null);
 });

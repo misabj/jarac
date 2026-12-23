@@ -151,9 +151,16 @@ function decide(hits: PlayerLite[]): MatchResult | null {
   return { playerId: null, candidates: (active.length ? active : unique).map((p) => p.id) };
 }
 
-export function matchPlayer(raw: string, players: PlayerLite[]): MatchResult {
+/**
+ * @param aliases normalized Viber name → player id, learned from earlier admin choices.
+ */
+export function matchPlayer(raw: string, players: PlayerLite[], aliases?: ReadonlyMap<string, number>): MatchResult {
   const input = normalizeName(raw);
   if (!input) return { playerId: null, candidates: [] };
+
+  // 0. A name the admin already linked to a player.
+  const aliased = aliases?.get(input);
+  if (aliased && players.some((p) => p.id === aliased)) return { playerId: aliased, candidates: [aliased] };
 
   // 1. Exact nickname or full name.
   const exact = decide(players.filter((p) => variants(p).some((v) => normalizeName(v) === input)));
@@ -172,13 +179,12 @@ export function matchPlayer(raw: string, players: PlayerLite[]): MatchResult {
     const [a, b] = tokens;
     const [word, initial] = a.length === 1 ? [b, a] : b.length === 1 ? [a, b] : [null, null];
     if (word && initial) {
-      const hits = players.filter((p) =>
-        variants(p).some((v) => {
-          const words = normalizeName(withoutParens(v)).split(' ');
-          const at = words.indexOf(word);
-          return at >= 0 && words.some((w, i) => i !== at && w.startsWith(initial));
-        })
-      );
+      // Words of the nickname and the full name together: "Zoki P." = nickname "Zoki TX" + surname "Panić".
+      const hits = players.filter((p) => {
+        const words = variants(p).flatMap((v) => normalizeName(withoutParens(v)).split(' '));
+        const at = words.indexOf(word);
+        return at >= 0 && words.some((w, i) => i !== at && w !== word && w.startsWith(initial));
+      });
       const byInitial = decide(hits);
       if (byInitial) return byInitial;
     }
