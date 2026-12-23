@@ -44,3 +44,8 @@ export function parseId(value: string | null | undefined): number | null {
   const n = Number(value);
   return n > 0 ? n : null;
 }
+
+/** JSON response that must never be cached (writes). */
+export function apiNoStore<T>(data: T, status = 200): NextResponse {
+  return NextResponse.json(data, { status, headers: { ...BASE_HEADERS, 'Cache-Control': 'no-store' } });
+}
