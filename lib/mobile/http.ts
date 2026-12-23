@@ -12,7 +12,8 @@ export function apiJson<T>(data: T, maxAgeSeconds = 30): NextResponse {
   return NextResponse.json(data, {
     headers: {
       ...BASE_HEADERS,
-      'Cache-Control': `public, max-age=${maxAgeSeconds}, stale-while-revalidate=300`,
+      // Live data (short max-age) must not be served stale for long either.
+      'Cache-Control': `public, max-age=${maxAgeSeconds}, stale-while-revalidate=${maxAgeSeconds <= 5 ? maxAgeSeconds : 300}`,
     },
   });
 }
