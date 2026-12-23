@@ -25,7 +25,8 @@ import {
   updateSeasonStatsVisibility,
 } from '@/lib/queries';
 import { calculateSkillTotal, PLAYER_SKILL_FIELDS, type PlayerSkillField } from '@/lib/playerSkills';
-import { getPlayerPhotosDir } from '@/lib/playerPhotos';
+import { savePlayerPhotoBuffer } from '@/lib/playerPhotos';
+import { MAX_PLAYER_PHOTO_BYTES } from '@/lib/adminPlayers';
 import { getGalleryDir } from '@/lib/gallery';
 import { sendLineupNotification, type SendOutcome } from '@/lib/notifications/lineups';
 import { sendResultNotification } from '@/lib/notifications/results';
@@ -46,20 +47,8 @@ async function savePlayerPhoto(file: FormDataEntryValue | null, nameHint: string
   if (!file || typeof file === 'string') return null;
   const f = file as File;
   if (!f.size) return null;
-  if (f.size > MAX_PHOTO_BYTES) throw new Error('Fotografija je prevelika (maks. 8 MB).');
-  if (!f.type.startsWith('image/')) throw new Error('Dozvoljene su samo slike.');
-
-  const rawExt = (f.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const ext = ALLOWED_IMAGE_EXT.includes(rawExt) ? rawExt : 'jpg';
-  const base = slugify(nameHint || 'player', { lower: true, strict: true, locale: 'sr' }) || 'player';
-  const filename = `${base}-${Date.now()}.${ext}`;
-
-  const dir = getPlayerPhotosDir();
-  await mkdir(dir, { recursive: true });
-  const buffer = Buffer.from(await f.arrayBuffer());
-  await writeFile(path.join(dir, filename), buffer);
-
-  return `/images/players/${filename}`;
+  if (f.size > MAX_PLAYER_PHOTO_BYTES) throw new Error('Fotografija je prevelika (maks. 5 MB).');
+  return savePlayerPhotoBuffer(new Uint8Array(await f.arrayBuffer()), nameHint);
 }
 
 // ---------------------- LOGIN ----------------------
