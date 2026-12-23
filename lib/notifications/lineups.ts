@@ -3,15 +3,12 @@
  */
 
 import { getMatchById } from '../queries';
-import { sendExpoPush, type PushMessage } from '../push';
+import { broadcast, type SendOutcome } from './broadcast';
 import { buildLineupMessage, type LineupMessage } from './lineupMessage';
 import {
   countEnabledDevices,
-  disableTokens,
-  getEnabledTokens,
   getLastLineupNotification,
   getLineupSlotsForDate,
-  logNotification,
   type NotificationLogEntry,
 } from './store';
 
@@ -37,10 +34,7 @@ export async function getLineupNotificationPreview(matchId: number): Promise<Lin
   return { date, message, deviceCount, lastSent };
 }
 
-export interface SendOutcome {
-  ok: boolean;
-  message: string;
-}
+export type { SendOutcome } from './broadcast';
 
 export async function sendLineupNotification(matchId: number): Promise<SendOutcome> {
   const match = await getMatchById(matchId);
@@ -50,38 +44,11 @@ export async function sendLineupNotification(matchId: number): Promise<SendOutco
   const { message } = await messageForDate(date);
   if (!message) return { ok: false, message: 'Nema unetih postava za taj dan.' };
 
-  const tokens = await getEnabledTokens();
-  if (tokens.length === 0) return { ok: false, message: 'Nijedan uređaj nije prijavljen za obaveštenja.' };
-
-  const data = { type: 'lineups', matchId: message.firstMatchId, date: message.date };
-  const messages: PushMessage[] = tokens.map((to) => ({
-    to,
+  return broadcast({
     title: message.title,
     body: message.body,
-    data,
     channelId: LINEUPS_CHANNEL_ID,
-    priority: 'high',
-    sound: 'default',
-  }));
-
-  const result = await sendExpoPush(messages);
-  await disableTokens(result.invalidTokens, 'DeviceNotRegistered');
-  if (result.sent > 0) {
-    await logNotification({
-      kind: 'lineups',
-      playDate: message.date,
-      matchIds: message.matchIds,
-      title: message.title,
-      body: message.body,
-      sentCount: result.sent,
-      errorCount: result.errors,
-    });
-  }
-
-  const removed = result.invalidTokens.length > 0 ? ` Uklonjeno neaktivnih uređaja: ${result.invalidTokens.length}.` : '';
-  if (result.sent === 0) {
-    return { ok: false, message: `Slanje nije uspelo${result.failure ? ` (${result.failure})` : ''}.${removed}` };
-  }
-  const errors = result.errors > 0 ? `, neuspešno: ${result.errors}.${removed}` : '.';
-  return { ok: true, message: `Poslato na ${result.sent} ${result.sent === 1 ? 'uređaj' : 'uređaja'}${errors}` };
+    data: { type: 'lineups', matchId: message.firstMatchId, date: message.date },
+    log: { kind: 'lineups', playDate: message.date, matchIds: message.matchIds },
+  });
 }

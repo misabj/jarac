@@ -6,6 +6,8 @@ import { AdminMatchForm } from '@/components/AdminMatchForm';
 import { MatchSquadEditor } from '@/components/MatchSquadEditor';
 import { AdminLineupNotification } from '@/components/AdminLineupNotification';
 import { getLineupNotificationPreview } from '@/lib/notifications/lineups';
+import { AdminResultNotification } from '@/components/AdminResultNotification';
+import { getResultNotificationPreview } from '@/lib/notifications/results';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,11 +18,12 @@ export default async function AdminMatchEditPage({ params }: { params: Promise<{
   const match = await getMatchById(matchId);
   if (!match) notFound();
 
-  const [seasons, players, squad, notificationPreview] = await Promise.all([
+  const [seasons, players, squad, notificationPreview, resultPreview] = await Promise.all([
     getSeasons(),
     getPlayers({ onlyActive: false }),
     getMatchLineupPlayers(matchId),
     getLineupNotificationPreview(matchId),
+    getResultNotificationPreview(matchId),
   ]);
 
   return (
@@ -41,6 +44,7 @@ export default async function AdminMatchEditPage({ params }: { params: Promise<{
         allPlayers={players}
       />
 
+      {resultPreview && <AdminResultNotification matchId={matchId} preview={resultPreview} />}
       {notificationPreview && <AdminLineupNotification matchId={matchId} preview={notificationPreview} />}
 
 

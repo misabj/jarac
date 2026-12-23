@@ -321,3 +321,13 @@ export interface NotifyResultPayload {
   ok: boolean;
   message: string;
 }
+
+export interface ResultNotifyPreviewPayload {
+  /** false before kick-off. */
+  started: boolean;
+  title: string;
+  body: string;
+  device_count: number;
+  /** 'YYYY-MM-DD HH:MM:SS' of the last result notification for this match. */
+  last_sent_at: string | null;
+}
