@@ -20,8 +20,8 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const player = id ? await getAdminPlayer(id) : null;
     if (!id || !player) return apiError(NOT_FOUND, 404);
 
+    // Mobile clients may stream the body without a length; the file size is checked again below.
     const length = Number(request.headers.get('content-length') || 0);
-    if (!length) return apiError('Izaberi fotografiju.', 400);
     if (length > MAX_BODY_BYTES) return apiError(TOO_BIG, 413);
 
     let file: FormDataEntryValue | null;
