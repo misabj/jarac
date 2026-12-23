@@ -82,7 +82,9 @@ if (forbidden.length) {
 
 // 5) Zip (bsdtar ships with Windows 10+ and macOS).
 const zip = path.join(dir, `${name}.zip`);
-run(`tar -a -cf "${zip}" .next-prod node_modules server.js`, { cwd: pkg });
+// On Windows use the system bsdtar: Git Bash puts GNU tar first in PATH, which cannot write zips.
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+run(`"${tar}" -a -cf "${zip}" .next-prod node_modules server.js`, { cwd: pkg });
 
 writeFileSync(
   path.join(dir, 'INFO.txt'),
