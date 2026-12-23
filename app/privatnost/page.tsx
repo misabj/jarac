@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <Section title="Ukratko">
           <p>
             Jarac je statistika rekreativnog fudbalskog termina u KSC Jarac. Aplikacija i sajt prikazuju rezultate,
-            postave timova i statistiku igrača. <strong>Aplikacija ne traži nalog, ne prikuplja podatke o korisniku,
+            postave timova i statistiku igrača. <strong>Aplikacija ne traži nalog, ne prikuplja lične podatke o korisniku,
             ne koristi reklame ni alate za praćenje i ne deli podatke sa trećim licima.</strong>
           </p>
         </Section>
@@ -39,15 +39,26 @@ export default function PrivacyPage() {
         <Section title="Mobilna aplikacija">
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              Aplikacija samo čita javne podatke sa sajta jarac.rs: utakmice, tabelu, igrače i galeriju. Ne šalje
+              Aplikacija čita javne podatke sa sajta jarac.rs: utakmice, tabelu, igrače i galeriju. Ne šalje
               serveru nikakve lične podatke korisnika.
+            </li>
+            <li>
+              <strong>Obaveštenja o postavama</strong> su opciona i uključuju se samo uz dozvolu korisnika. Tada
+              aplikacija serveru šalje anonimni token uređaja koji izdaje Expo (servis za slanje obaveštenja), uz
+              platformu (Android ili iOS) i verziju aplikacije. Token se ne povezuje sa imenom, nalogom ni IP
+              adresom i služi samo za slanje obaveštenja o postavama timova. Obaveštenja se dostavljaju preko
+              servisa Expo, Google Firebase Cloud Messaging (Android) i Apple Push Notification (iOS).
+            </li>
+            <li>
+              Obaveštenja se isključuju u aplikaciji (ekran „Više“) ili u podešavanjima telefona. Token uređaja koji
+              više ne prima obaveštenja server automatski deaktivira.
             </li>
             <li>
               Da bi radila i bez interneta, aplikacija poslednje preuzete podatke i fotografije čuva na samom
               telefonu (do 7 dana). Ovi podaci se brišu brisanjem podataka aplikacije ili njenim uklanjanjem.
             </li>
             <li>
-              Aplikacija ne traži pristup kameri, mikrofonu, lokaciji, kontaktima ni fotografijama na telefonu.
+              Osim dozvole za obaveštenja, aplikacija ne traži pristup kameri, mikrofonu, lokaciji, kontaktima ni fotografijama na telefonu.
             </li>
             <li>
               Kao i svaki internet zahtev, pristup serveru beleži tehničke podatke (IP adresa, vreme, tip uređaja) u
@@ -92,8 +103,8 @@ export default function PrivacyPage() {
 
         <Section title="Izmene">
           <p>
-            Ako se način obrade podataka promeni (na primer kada aplikacija dobije obaveštenja o utakmicama), ova
-            stranica će biti ažurirana pre nego što izmena stupi na snagu.
+            Ako se način obrade podataka promeni, ova stranica će biti ažurirana pre nego što izmena stupi na
+            snagu.
           </p>
         </Section>
       </div>

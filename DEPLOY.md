@@ -18,6 +18,14 @@ U paketu su samo `.next-prod/`, `node_modules/` i `server.js`. Skripta sama izba
 - `public/`: na serveru ostaju slike i otpremljene fotografije.
 - `sharp`: sajt ga ne koristi.
 
+## Migracije baze
+
+Ako izdanje donosi novu migraciju u `db/`, primeni je **pre** postavljanja paketa: phpMyAdmin → baza `pcnrs_jarac` → **Import** → izaberi fajl. Migracije koriste `CREATE TABLE IF NOT EXISTS`, pa je ponovno pokretanje bezbedno.
+
+| Migracija | Za šta |
+|---|---|
+| `db/migration_push_notifications.sql` | obaveštenja o postavama (tabele `push_devices`, `notification_log`) |
+
 ## 2. Postavi na server (cPanel, folder `jarac.rs`)
 
 1. **Setup Node.js App → jarac.rs → Stop App**
@@ -56,6 +64,7 @@ Stop App → obriši nove `.next-prod`, `node_modules`, `server.js` → iz `.nex
 | `PLAYER_PHOTOS_DIR`, `GALLERY_DIR` | opciono: folderi za otpremljene slike van builda |
 | `MOBILE_MIN_APP_VERSION` | opciono: najstarija verzija aplikacije koja još radi (npr. `1.0.0`) |
 | `PRIVACY_CONTACT_EMAIL` | kontakt na stranici /privatnost (bez njega piše „obratite se organizatoru“) |
+| `EXPO_ACCESS_TOKEN` | opciono: Expo access token, samo ako je u Expo nalogu uključen „Enhanced push security“ |
 
 ## `.htaccess` (već postavljeno 18.12.2026, ostaje)
 

@@ -240,6 +240,7 @@ npm run db:seed
 | `npm run dev` | Razvojni server na 3000 |
 | `npm run build` | Production build (standalone) |
 | `npm run start` | Pokreće Next production server |
+| `npm test` | Testovi (`lib/**/*.test.ts`, Node test runner) |
 | `npm run db:schema` | Primenjuje `db/schema.sql` na bazu |
 | `npm run db:seed` | Učitava demo igrače i FUDBAL BR. 1 |
 | `npm run import:players -- ./data/players.csv` | Uvoz igrača iz CSV-a |
@@ -257,7 +258,6 @@ npm run db:seed
 - Više sezona istovremeno + arhive
 - Grafici (recharts) za napredak po utakmicama
 - PDF / Excel export tabele
-- Push obaveštenja za podsjetnik za termine srijedom u 17h i 18h
 
 ---
 
@@ -277,8 +277,13 @@ Javni API, samo za čitanje, za mobilnu aplikaciju Jarac (poseban Expo projekat 
 | `GET /api/v1/players` | svi igrači sa statistikom aktivne sezone |
 | `GET /api/v1/players/:slug` | profil igrača |
 | `GET /api/v1/gallery` | galerija |
+| `POST /api/v1/devices` | prijava anonimnog Expo push tokena `{ token, platform, app_version, enabled }` |
 
 Kod: `lib/mobile/` (`types.ts` je ugovor sa aplikacijom, aplikacija ima kopiju u `src/lib/types.ts`), rute u `app/api/v1/`. Vremena utakmica se šalju i kao `starts_at` (ISO, UTC), računato po vremenskoj zoni Europe/Belgrade.
+
+## Obaveštenja o postavama
+
+Na stranici utakmice u adminu (`/admin/matches/:id`) kartica „Obaveštenje o postavama“ prikazuje tačan tekst i šalje ga svim prijavljenim uređajima. Jedno obaveštenje obuhvata sve termine tog dana (npr. 17h i 18h) koji imaju postavu; ponovno slanje za isti dan dobija naslov „Izmena postava“. Slanje ide preko Expo Push Service (`lib/push.ts`), tokeni su u tabeli `push_devices` (migracija `db/migration_push_notifications.sql`). Kod: `lib/notifications/`.
 
 ## Deploy
 
