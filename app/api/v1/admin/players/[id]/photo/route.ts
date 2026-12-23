@@ -13,29 +13,42 @@ const TOO_BIG = 'Fotografija je prevelika (maks. 5 MB).';
 /** Multipart overhead on top of the photo itself. */
 const MAX_BODY_BYTES = MAX_PLAYER_PHOTO_BYTES + 64 * 1024;
 
-/** Uploads a new photo: multipart field `photo` (JPG, PNG or WebP, up to 5 MB). */
+/** The photo bytes: the raw body (image/jpeg, image/png, image/webp) or a multipart field `photo`. */
+async function readPhoto(request: NextRequest): Promise<Uint8Array | null> {
+  const type = request.headers.get('content-type') ?? '';
+  if (type.startsWith('multipart/form-data')) {
+    const file = (await request.formData()).get('photo');
+    return file && typeof file !== 'string' ? new Uint8Array(await file.arrayBuffer()) : null;
+  }
+  return new Uint8Array(await request.arrayBuffer());
+}
+
+/**
+ * Uploads a new photo (JPG, PNG or WebP, up to 5 MB). The app sends the raw
+ * image as the body: the hosting firewall rejects multipart file uploads.
+ */
 export async function POST(request: NextRequest, { params }: Ctx) {
   return handleAdmin(request, async () => {
     const id = parseId((await params).id);
     const player = id ? await getAdminPlayer(id) : null;
     if (!id || !player) return apiError(NOT_FOUND, 404);
 
-    // Mobile clients may stream the body without a length; the file size is checked again below.
+    // Mobile clients may stream the body without a length; the size is checked again below.
     const length = Number(request.headers.get('content-length') || 0);
     if (length > MAX_BODY_BYTES) return apiError(TOO_BIG, 413);
 
-    let file: FormDataEntryValue | null;
+    let bytes: Uint8Array | null;
     try {
-      file = (await request.formData()).get('photo');
+      bytes = await readPhoto(request);
     } catch {
       return apiError('Neispravan zahtev.', 400);
     }
-    if (!file || typeof file === 'string' || !file.size) return apiError('Izaberi fotografiju.', 400);
-    if (file.size > MAX_PLAYER_PHOTO_BYTES) return apiError(TOO_BIG, 413);
+    if (!bytes?.length) return apiError('Izaberi fotografiju.', 400);
+    if (bytes.length > MAX_PLAYER_PHOTO_BYTES) return apiError(TOO_BIG, 413);
 
     let url: string;
     try {
-      url = await savePlayerPhotoBuffer(new Uint8Array(await file.arrayBuffer()), player.display_name);
+      url = await savePlayerPhotoBuffer(bytes, player.display_name);
     } catch (error) {
       return apiError(error instanceof Error ? error.message : 'Fotografija nije sačuvana.', 400);
     }
