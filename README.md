@@ -262,3 +262,20 @@ npm run db:seed
 ---
 
 Made with ❤️ za društvo iz KSC Jarac.
+
+## Mobilni API (`/api/v1`)
+
+Javni API, samo za čitanje, za mobilnu aplikaciju Jarac (poseban Expo projekat `jarac-app`). Koristi iste upite i ista pravila prikaza kao sajt: zaključana statistika sezone ostaje zaključana i u aplikaciji.
+
+| Ruta | Sadržaj |
+|---|---|
+| `GET /api/v1/meta` | verzija API-ja, `min_app_version` (env `MOBILE_MIN_APP_VERSION`) |
+| `GET /api/v1/home` | aktivna sezona, sledeća utakmica sa postavama, poslednja utakmica, lideri |
+| `GET /api/v1/standings?season=ID` | tabela (`live` / `report` / `locked` / `empty`) |
+| `GET /api/v1/matches?season=ID` | utakmice sezone |
+| `GET /api/v1/matches/:id` | detalji utakmice, igrači i postave |
+| `GET /api/v1/players` | svi igrači sa statistikom aktivne sezone |
+| `GET /api/v1/players/:slug` | profil igrača |
+| `GET /api/v1/gallery` | galerija |
+
+Kod: `lib/mobile/` (`types.ts` je ugovor sa aplikacijom, aplikacija ima kopiju u `src/lib/types.ts`), rute u `app/api/v1/`. Vremena utakmica se šalju i kao `starts_at` (ISO, UTC), računato po vremenskoj zoni Europe/Belgrade.
