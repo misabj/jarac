@@ -89,3 +89,15 @@ export async function getLineupSlotsForDate(date: string): Promise<LineupSlot[]>
     })
   );
 }
+
+/** Last notification of `kind` sent for exactly this match (results are sent per match). */
+export async function getLastMatchNotification(kind: string, matchId: number): Promise<NotificationLogEntry | null> {
+  return queryOne<NotificationLogEntry>(
+    `SELECT created_at, sent_count, error_count
+     FROM notification_log
+     WHERE kind = ? AND match_ids = ?
+     ORDER BY id DESC
+     LIMIT 1`,
+    [kind, String(matchId)]
+  );
+}

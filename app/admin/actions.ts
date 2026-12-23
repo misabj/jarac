@@ -28,6 +28,7 @@ import { calculateSkillTotal, PLAYER_SKILL_FIELDS, type PlayerSkillField } from 
 import { getPlayerPhotosDir } from '@/lib/playerPhotos';
 import { getGalleryDir } from '@/lib/gallery';
 import { sendLineupNotification, type SendOutcome } from '@/lib/notifications/lineups';
+import { sendResultNotification } from '@/lib/notifications/results';
 import { revalidatePublicPages } from '@/lib/revalidate';
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error('Nije autorizovano');
@@ -452,6 +453,20 @@ export async function sendLineupNotificationAction(matchId: number): Promise<Sen
     return outcome;
   } catch (error) {
     console.error('[push] lineup notification failed', error);
+    return { ok: false, message: 'Greška pri slanju obaveštenja.' };
+  }
+}
+
+export async function sendResultNotificationAction(matchId: number): Promise<SendOutcome> {
+  await requireAdmin();
+  const id = Number(matchId);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: 'Neispravna utakmica.' };
+  try {
+    const outcome = await sendResultNotification(id);
+    revalidatePath(`/admin/matches/${id}`);
+    return outcome;
+  } catch (error) {
+    console.error('[push] result notification failed', error);
     return { ok: false, message: 'Greška pri slanju obaveštenja.' };
   }
 }
