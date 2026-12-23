@@ -95,6 +95,8 @@ function Footer() {
     <footer className="mt-16 border-t border-border/60 py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 text-center text-sm text-muted">
         © {new Date().getFullYear()} • KSC Jarac
+        <span className="mx-2">•</span>
+        <Link href="/privatnost" className="hover:text-text">Privatnost</Link>
       </div>
     </footer>
   );

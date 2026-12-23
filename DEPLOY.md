@@ -55,6 +55,7 @@ Stop App → obriši nove `.next-prod`, `node_modules`, `server.js` → iz `.nex
 | `ADMIN_PASSWORD` | lozinka za /admin |
 | `PLAYER_PHOTOS_DIR`, `GALLERY_DIR` | opciono: folderi za otpremljene slike van builda |
 | `MOBILE_MIN_APP_VERSION` | opciono: najstarija verzija aplikacije koja još radi (npr. `1.0.0`) |
+| `PRIVACY_CONTACT_EMAIL` | kontakt na stranici /privatnost (bez njega piše „obratite se organizatoru“) |
 
 ## `.htaccess` (već postavljeno 18.12.2026, ostaje)
 
