@@ -267,6 +267,10 @@ export interface AdminMatchesPayload {
 }
 
 export interface AdminPlayer extends ApiPlayerRef {
+  first_name: string;
+  last_name: string;
+  /** Free text, e.g. GK / DEF / MID / NAP. */
+  position: string | null;
   is_active: boolean;
 }
 

@@ -4,7 +4,7 @@
 
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { pool, query, queryOne } from './db';
-import { createPlayer, getActiveSeason, getMatchById, updateMatch, updateMatchScoreFromPlayerStats } from './queries';
+import { getActiveSeason, getMatchById, updateMatch, updateMatchScoreFromPlayerStats } from './queries';
 import type { Season } from './types';
 import { revalidateMatch, revalidatePublicPages } from './revalidate';
 import { normalizeName } from './lineupParser';
@@ -210,21 +210,6 @@ export async function updateMatchMeta(matchId: number, patch: MatchMetaPatch): P
   });
   revalidateMatch(matchId);
   return true;
-}
-
-/** Quick add for guests: "Prezime Ime" (or a single name) plus an optional nickname. */
-export async function quickCreatePlayer(displayName: string, nickname: string | null): Promise<number> {
-  const exists = await queryOne<{ id: number }>('SELECT id FROM players WHERE display_name = ?', [displayName]);
-  if (exists) throw new ConflictError('Igrač sa tim imenom već postoji.');
-  const [last, ...rest] = displayName.split(/\s+/);
-  const id = await createPlayer({
-    last_name: last,
-    first_name: rest.join(' ') || last,
-    display_name: displayName,
-    nickname,
-  });
-  revalidatePublicPages();
-  return id;
 }
 
 // ---------------------------------------------------------------------------
