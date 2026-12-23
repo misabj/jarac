@@ -248,3 +248,20 @@ export interface MatchPayload {
 export interface GalleryPayload {
   images: Array<{ id: number; url: string; title: string | null; created_at: string }>;
 }
+
+// ---------------------------------------------------------------------------
+// Admin API (/api/v1/admin/*, Authorization: Bearer <token>)
+// ---------------------------------------------------------------------------
+
+export interface AdminLoginPayload {
+  token: string;
+  /** 'YYYY-MM-DD HH:MM:SS' server time; sliding, extended on use. */
+  expires_at: string;
+}
+
+export interface AdminMatchesPayload {
+  /** Yesterday to tomorrow, oldest first (today's 17h and 18h). */
+  current: ApiMatch[];
+  /** Latest 10 not in `current`, newest first. */
+  recent: ApiMatch[];
+}

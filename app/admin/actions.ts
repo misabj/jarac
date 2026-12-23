@@ -28,6 +28,7 @@ import { calculateSkillTotal, PLAYER_SKILL_FIELDS, type PlayerSkillField } from 
 import { getPlayerPhotosDir } from '@/lib/playerPhotos';
 import { getGalleryDir } from '@/lib/gallery';
 import { sendLineupNotification, type SendOutcome } from '@/lib/notifications/lineups';
+import { revalidatePublicPages } from '@/lib/revalidate';
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error('Nije autorizovano');
 }
@@ -64,10 +65,9 @@ async function savePlayerPhoto(file: FormDataEntryValue | null, nameHint: string
 
 export async function loginAction(formData: FormData) {
   const password = String(formData.get('password') || '');
-  const ok = await setAdminCookie(password);
-  if (!ok) {
-    redirect('/admin?error=1');
-  }
+  const result = await setAdminCookie(password);
+  if (result === 'blocked') redirect('/admin?error=blocked');
+  if (result !== 'ok') redirect('/admin?error=1');
   redirect('/admin');
 }
 
@@ -330,14 +330,6 @@ export async function removeMatchPlayerAction(formData: FormData) {
   revalidatePath(`/matches/${match_id}`);
 }
 
-function revalidatePublicPages() {
-  revalidatePath('/');
-  revalidatePath('/players');
-  revalidatePath('/players/[slug]', 'page');
-  revalidatePath('/standings');
-  revalidatePath('/matches');
-  revalidatePath('/matches/[id]', 'page');
-}
 
 function sanitizeLineupPosition(value: string | null | undefined): string | null {
   const allowed = new Set(['goalkeeper', 'defense_top', 'defense_bottom', 'attack_top', 'attack_bottom', 'reserve']);
