@@ -30,6 +30,6 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const id = parseId((await params).id);
     if (!id) return apiError('Utakmica nije pronađena.', 404);
     const outcome = await sendLineupNotification(id);
-    return apiNoStore<NotifyResultPayload>(outcome, outcome.ok ? 200 : 400);
+    return apiNoStore<NotifyResultPayload>(outcome);
   });
 }
