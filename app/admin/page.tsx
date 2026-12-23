@@ -19,7 +19,9 @@ export default async function AdminHomePage({
         <div className="card p-6">
           <h1 className="text-2xl font-bold mb-2">Admin prijava</h1>
           {sp.error && (
-            <p className="text-sm text-danger mb-3">Pogrešna lozinka.</p>
+            <p className="text-sm text-danger mb-3">
+              {sp.error === 'blocked' ? 'Previše pokušaja. Pokušaj ponovo za nekoliko minuta.' : 'Pogrešna lozinka.'}
+            </p>
           )}
           <form action={loginAction} className="space-y-3">
             <input type="password" name="password" className="input" placeholder="Lozinka" autoFocus required />
